@@ -103,6 +103,7 @@ class Finding(Base):
     fallback: Mapped[str] = mapped_column(Text, default="")
     legal_basis: Mapped[str] = mapped_column(String(300), default="")
     confidence: Mapped[float] = mapped_column(Float, default=0.9)
+    grounding_score: Mapped[float] = mapped_column(Float, default=0.0)
     source: Mapped[str] = mapped_column(String(30), default="rule")
     status: Mapped[str] = mapped_column(String(30), default="open")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -32,6 +32,7 @@ export interface Finding {
   fallback: string;
   legal_basis: string;
   confidence: number;
+  grounding_score: number;
   source: string;
   status: string;
 }
@@ -90,6 +91,9 @@ export interface Citation {
   clause_index: number;
   heading: string;
   quote: string;
+  relevance?: number;
+  verified?: boolean;
+  grounding_score?: number;
 }
 
 export interface DashboardSummary {
@@ -162,4 +166,18 @@ export interface CompareResult {
   resolved: { rule_id: string; title: string; severity: Severity; category: string }[];
   introduced: { rule_id: string; title: string; severity: Severity; category: string }[];
   remaining: { rule_id: string; title: string; severity: Severity; category: string }[];
+  clause_changes?: {
+    added: { after_index: number; after_heading: string; after: string }[];
+    removed: { before_index: number; before_heading: string; before: string }[];
+    modified: {
+      before_index: number;
+      after_index: number;
+      before_heading: string;
+      after_heading: string;
+      similarity: number;
+      before: string;
+      after: string;
+    }[];
+    summary: { added: number; removed: number; modified: number; unchanged: number };
+  };
 }

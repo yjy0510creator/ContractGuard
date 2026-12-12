@@ -76,6 +76,13 @@
 | **审查留痕** | 审查引擎、模型、耗时、规则命中、报告编号全部可追溯 |
 | **华为云原生** | MaaS + RDS PostgreSQL + Redis + OBS + CCE + CodeArts |
 
+### 技术深度
+
+- **证据溯源（grounding）**：每项风险计算 `grounding_score`，模型给出的 `evidence_quote` 必须能在合同原文中定位；低 grounding 会降低置信度并在 UI 标记“证据待核验”。
+- **BM25 条款检索**：合同问答不再用简单关键词计数，改为条款级 BM25 + 法律同义词扩展；引用带 `relevance`、`verified`、`grounding_score`。
+- **条款级语义 diff**：版本对比先按同名条款对齐，再按文本相似度匹配，输出新增 / 删除 / 修改条款，而不是只比较规则 ID。
+- **规则评估集**：`backend/evaluation/` 提供 22 条人工标注样本，自动计算 precision / recall / F1 / grounding coverage；报告见 [docs/10-技术评估.md](docs/10-技术评估.md)。
+
 ### 设计语言
 
 法律文书 / 编辑部风：墨黑 `#111315`、骨白 `#F4F1EA`、朱砂 `#C53B2C`，以印章 Logo、hairline 分隔线、文档正文 + 右侧批注呈现审查工作台，而不是通用的圆角卡片后台。
@@ -331,7 +338,7 @@ ContractGuard/
 ```bash
 cd backend
 .venv/Scripts/python -m pytest -q
-# 4 passed
+# 9 passed
 
 cd frontend
 npm run build

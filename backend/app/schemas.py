@@ -50,6 +50,7 @@ class FindingOut(ORMModel):
     fallback: str
     legal_basis: str
     confidence: float
+    grounding_score: float = 0.0
     source: str
     status: str
 

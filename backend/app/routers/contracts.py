@@ -22,6 +22,7 @@ from ..schemas import (
 )
 from ..services.analyzer import analyze_contract, build_report_markdown
 from ..services.cache import cache
+from ..services.diff import align_clauses
 from ..services.llm import get_llm
 from ..services.parser import ParseError, parse_document
 from ..services.segmenter import guess_contract_type, split_clauses
@@ -369,4 +370,5 @@ def compare_versions(
         "resolved": [brief(baseline_map[key]) for key in sorted(resolved_ids)],
         "introduced": [brief(current_map[key]) for key in sorted(introduced_ids)],
         "remaining": [brief(current_map[key]) for key in sorted(remaining_ids)],
+        "clause_changes": align_clauses(baseline.clauses, current.clauses),
     }

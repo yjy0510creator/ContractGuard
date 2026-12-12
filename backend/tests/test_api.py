@@ -49,6 +49,7 @@ def test_dashboard_and_contracts() -> None:
         assert len(payload["clauses"]) >= 10
         assert len(payload["findings"]) >= 5
         assert payload["summary"]
+        assert payload["findings"][0]["grounding_score"] >= 0.55
 
 
 def test_chat_and_report() -> None:
@@ -97,3 +98,5 @@ def test_playbook_and_compare() -> None:
         data = compare.json()
         assert data["score_delta"] > 0
         assert data["resolved"]
+        assert "clause_changes" in data
+        assert data["clause_changes"]["summary"]["modified"] > 0

@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from ..models import AnalysisRun, AuditLog, Clause, Contract, Finding, Playbook
+from .grounding import grounding_score
 from .llm import get_llm
 from .rules import SEVERITY_ORDER, compute_risk, risk_label, scan_rules
 from .segmenter import guess_contract_type, split_clauses
@@ -79,6 +80,12 @@ def analyze_contract(
     for hit in hits:
         detail = result.details.get(hit.rule.id, {})
         target = clause_rows.get(hit.clause.index)
+        evidence_quote = detail.get("evidence_quote") or hit.evidence
+        source_text = target.raw if target else text
+        # 缺失型规则的“依据”是全文未发现某条款，不对其做字面 grounding 惩罚。
+        ground = 1.0 if hit.match_count == 0 else grounding_score(evidence_quote, source_text)
+        base_confidence = float(detail.get("confidence", hit.confidence))
+        confidence = round(base_confidence * (0.72 + 0.28 * ground), 2) if hit.match_count else base_confidence
         finding = Finding(
             contract_id=contract.id,
             clause_id=target.id if target else None,
@@ -87,12 +94,13 @@ def analyze_contract(
             category=hit.rule.category,
             severity=hit.rule.severity,
             description=detail.get("explanation") or hit.rule.description,
-            evidence=hit.evidence,
+            evidence=evidence_quote,
             suggestion=detail.get("suggestion") or hit.rule.suggestion,
             negotiation=detail.get("negotiation") or hit.rule.negotiation,
             fallback=detail.get("fallback") or hit.rule.fallback,
             legal_basis=hit.rule.legal_basis,
-            confidence=float(detail.get("confidence", hit.confidence)),
+            confidence=confidence,
+            grounding_score=round(ground, 3),
             source=result.provider,
             status="open",
         )

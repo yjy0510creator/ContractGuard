@@ -626,6 +626,20 @@ export function ContractDetailPage() {
                   <div className="mt-1 font-mono text-[8px] uppercase tracking-wider text-slate">
                     {selectedClause ? clauseLabel(selectedClause) : "适用于合同全文"}
                   </div>
+                  <div className="mt-2 flex items-center gap-3 font-mono text-[7.5px] uppercase tracking-wider">
+                    <span className="text-slate">置信度 {Math.round(selected.confidence * 100)}%</span>
+                    <span
+                      className={
+                        selected.grounding_score >= 0.8
+                          ? "text-moss"
+                          : selected.grounding_score >= 0.55
+                            ? "text-ochre"
+                            : "text-seal"
+                      }
+                    >
+                      证据校验 {Math.round((selected.grounding_score ?? 0) * 100)}%
+                    </span>
+                  </div>
                 </div>
 
                 <div className="space-y-5 px-4 py-4 sm:px-5">
@@ -894,8 +908,12 @@ export function ContractDetailPage() {
                                 setTab("risks");
                               }
                             }}
-                            className="border border-line px-1.5 py-0.5 font-mono text-[7.5px] text-slate transition hover:border-ink/40 hover:text-ink"
+                            title={`引用校验：${citation.verified ? "通过" : "待核验"} · BM25 相关度 ${(citation.relevance ?? 0).toFixed(2)}`}
+                            className="inline-flex items-center gap-1 border border-line px-1.5 py-0.5 font-mono text-[7.5px] text-slate transition hover:border-ink/40 hover:text-ink"
                           >
+                            <span className={citation.verified ? "text-moss" : "text-seal"}>
+                              {citation.verified ? "✓" : "!"}
+                            </span>
                             {citation.clause_index > 0 ? `第${citation.clause_index}条` : "首部"}
                           </button>
                         ))}
@@ -1061,6 +1079,87 @@ export function ContractDetailPage() {
                   </div>
                 </div>
               </div>
+
+              {compare.clause_changes && (
+                <div className="border border-line">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+                    <div>
+                      <div className="rule-label">Clause-level semantic diff</div>
+                      <div className="mt-0.5 text-[10px] text-slate">
+                        条款按文本相似度对齐，不依赖条号
+                      </div>
+                    </div>
+                    <div className="flex gap-3 font-mono text-[8px] uppercase tracking-wider text-slate">
+                      <span className="text-moss">+{compare.clause_changes.summary.added} added</span>
+                      <span className="text-amber">~{compare.clause_changes.summary.modified} modified</span>
+                      <span className="text-seal">−{compare.clause_changes.summary.removed} removed</span>
+                    </div>
+                  </div>
+                  <div className="grid md:grid-cols-3">
+                    <div className="p-4">
+                      <div className="font-mono text-[8px] uppercase tracking-wider text-amber">
+                        修改 · {compare.clause_changes.summary.modified}
+                      </div>
+                      <div className="mt-2 space-y-2">
+                        {compare.clause_changes.modified.slice(0, 5).map((item) => (
+                          <div
+                            key={`mod-${item.before_index}-${item.after_index}`}
+                            className="border-l border-line pl-2 text-[9px] leading-5 text-ink/65"
+                          >
+                            <div className="truncate">
+                              {item.before_heading} → {item.after_heading}
+                            </div>
+                            <div className="font-mono text-[7px] text-slate">
+                              similarity {Math.round(item.similarity * 100)}%
+                            </div>
+                          </div>
+                        ))}
+                        {compare.clause_changes.modified.length === 0 && (
+                          <div className="text-[9px] text-slate">无</div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-line p-4 md:border-l md:border-t-0">
+                      <div className="font-mono text-[8px] uppercase tracking-wider text-moss">
+                        新增 · {compare.clause_changes.summary.added}
+                      </div>
+                      <div className="mt-2 space-y-2">
+                        {compare.clause_changes.added.slice(0, 5).map((item) => (
+                          <div
+                            key={`add-${item.after_index}`}
+                            className="border-l border-line pl-2 text-[9px] leading-5 text-ink/65"
+                          >
+                            <div className="truncate">{item.after_heading}</div>
+                          </div>
+                        ))}
+                        {compare.clause_changes.added.length === 0 && (
+                          <div className="text-[9px] text-slate">无</div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-line p-4 md:border-l md:border-t-0">
+                      <div className="font-mono text-[8px] uppercase tracking-wider text-seal">
+                        删除 · {compare.clause_changes.summary.removed}
+                      </div>
+                      <div className="mt-2 space-y-2">
+                        {compare.clause_changes.removed.slice(0, 5).map((item) => (
+                          <div
+                            key={`del-${item.before_index}`}
+                            className="border-l border-line pl-2 text-[9px] leading-5 text-ink/65"
+                          >
+                            <div className="truncate">{item.before_heading}</div>
+                          </div>
+                        ))}
+                        {compare.clause_changes.removed.length === 0 && (
+                          <div className="text-[9px] text-slate">无</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="grid gap-0 border border-line md:grid-cols-3">
                 {[

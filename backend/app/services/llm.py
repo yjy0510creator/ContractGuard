@@ -7,6 +7,7 @@ import httpx
 
 from ..config import settings
 from ..models import Clause, Contract, Finding
+from .retrieval import BM25Index, verified_quote
 from .rules import RuleHit, risk_label
 from .segmenter import ClauseData
 
@@ -100,6 +101,7 @@ class MockLLM:
                     f"{hit.rule.description} 本条约定为：“{evidence}” "
                     f"结合合同上下文，该表述可能被对方解释为{hit.rule.category}层面的不利安排。"
                 ),
+                "evidence_quote": evidence,
                 "suggestion": hit.rule.suggestion,
                 "negotiation": hit.rule.negotiation,
                 "fallback": hit.rule.fallback,
@@ -121,35 +123,35 @@ class MockLLM:
         question: str,
     ) -> tuple[str, list[dict[str, Any]]]:
         query = question.strip()
-        lowered = query.lower()
+        index = BM25Index(clauses)
+        relevance = {hit.clause.id: hit.score for hit in index.search(query, top_k=20)}
 
         def citations_for(items: list[Clause], limit: int = 3) -> list[dict[str, Any]]:
             result = []
             for clause in items[:limit]:
+                quote, score, verified = verified_quote(
+                    clause.text[:180] + ("…" if len(clause.text) > 180 else ""),
+                    clause.text,
+                )
                 result.append(
                     {
                         "clause_id": clause.id,
                         "clause_index": clause.index,
                         "heading": clause.heading,
-                        "quote": clause.text[:180] + ("…" if len(clause.text) > 180 else ""),
+                        "quote": quote,
+                        "relevance": round(relevance.get(clause.id, 0.0), 3),
+                        "verified": verified,
+                        "grounding_score": round(score, 3),
                     }
                 )
             return result
 
         def related_clauses(keywords: tuple[str, ...], limit: int = 3) -> list[Clause]:
-            scored: list[tuple[int, Clause]] = []
-            for clause in clauses:
-                score = sum(
-                    clause.text.count(keyword) + 4 * clause.heading.count(keyword)
-                    for keyword in keywords
-                )
-                if score:
-                    scored.append((score, clause))
-            scored.sort(key=lambda item: -item[0])
-            result = [clause for _, clause in scored[:limit]]
+            hits = index.search(" ".join(keywords), top_k=limit + 3)
+            result = [hit.clause for hit in hits]
             # “定义”条款通常只是解释术语，不作为风险结论的首要依据
             focused = [clause for clause in result if "定义" not in clause.heading]
-            return focused or result
+            return (focused or result)[:limit]
 
         def finding_lines(items: list[Finding]) -> str:
             lines = []
@@ -221,15 +223,8 @@ class MockLLM:
                 [c for c in clauses if c.id in {f.clause_id for f in top}]
             )
 
-        # 兜底：关键词检索合同原文
-        tokens = [token for token in re.split(r"[\s，。？！、；：,\.\?!;:]+", lowered) if len(token) >= 2]
-        scored: list[tuple[int, Clause]] = []
-        for clause in clauses:
-            score = sum(clause.raw.lower().count(token) for token in tokens)
-            if score:
-                scored.append((score, clause))
-        scored.sort(key=lambda item: -item[0])
-        relevant = [clause for _, clause in scored[:3]]
+        # 兜底：BM25 条款检索（不再用简单关键词计数）
+        relevant = [hit.clause for hit in index.search(query, top_k=3)]
         if relevant:
             answer = "我在合同中找到了以下相关条款：\n\n" + "\n\n".join(
                 f"**第{clause.index}条 {_heading_without_article(clause.heading)}**\n> {clause.text[:300]}…"
@@ -319,7 +314,8 @@ class MaaSLLM:
             "你是服务中小企业的中国商事合同审查律师。只依据给定合同文本和规则命中结果分析，"
             "不要编造法条或事实。输出严格 JSON，字段为：summary（120字以内总体结论）、"
             "overall_advice（150字以内谈判策略）、details（对象，key 为 rule_id，"
-            "value 包含 explanation/suggestion/negotiation/fallback/confidence）。"
+            "value 包含 explanation/evidence_quote/suggestion/negotiation/fallback/confidence）。"
+            "evidence_quote 必须逐字摘自合同原文，不得改写；找不到原文时留空字符串。"
             "language 为简体中文，语气专业、具体、可执行。"
         )
         user = "请分析以下合同：\n" + json.dumps(payload, ensure_ascii=False)
@@ -333,6 +329,7 @@ class MaaSLLM:
                 item = data.get("details", {}).get(hit.rule.id, {})
                 details[hit.rule.id] = {
                     "explanation": item.get("explanation") or hit.rule.description,
+                    "evidence_quote": item.get("evidence_quote") or hit.evidence,
                     "suggestion": item.get("suggestion") or hit.rule.suggestion,
                     "negotiation": item.get("negotiation") or hit.rule.negotiation,
                     "fallback": item.get("fallback") or hit.rule.fallback,
@@ -378,17 +375,38 @@ class MaaSLLM:
                     [{"role": "system", "content": system}, {"role": "user", "content": user}]
                 )
             )
+            indexer = BM25Index(clauses)
+            scores = {hit.clause.id: hit.score for hit in indexer.search(question, top_k=20)}
             citations = []
             for item in data.get("citations", []):
                 index = item.get("clause_index")
                 clause = next((c for c in clauses if c.index == index), None)
                 if clause:
+                    quote, score, verified = verified_quote(item.get("quote") or "", clause.text)
                     citations.append(
                         {
                             "clause_id": clause.id,
                             "clause_index": clause.index,
                             "heading": clause.heading,
-                            "quote": item.get("quote") or clause.text[:180],
+                            "quote": quote,
+                            "relevance": round(scores.get(clause.id, 0.0), 3),
+                            "verified": verified,
+                            "grounding_score": round(score, 3),
+                        }
+                    )
+            if not citations:
+                for hit in indexer.search(question, top_k=3):
+                    clause = hit.clause
+                    quote, score, verified = verified_quote(clause.text[:180], clause.text)
+                    citations.append(
+                        {
+                            "clause_id": clause.id,
+                            "clause_index": clause.index,
+                            "heading": clause.heading,
+                            "quote": quote,
+                            "relevance": round(hit.score, 3),
+                            "verified": verified,
+                            "grounding_score": round(score, 3),
                         }
                     )
             return data.get("answer", ""), citations
