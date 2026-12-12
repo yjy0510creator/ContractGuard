@@ -449,8 +449,16 @@ export function ContractDetailPage() {
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate">
             <span>相对方：{contract.counterparty || "未填写"}</span>
             <span>{contract.contract_type}</span>
+            {contract.meta?.language === "en" && (
+              <span className="border border-ochre px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-ochre">
+                EN
+              </span>
+            )}
             <span>{contract.clauses.length} 条</span>
-            <span>{String(contract.meta?.chars ?? "—")} 字</span>
+            <span>
+              {String(contract.meta?.chars ?? "—")}
+              {contract.meta?.language === "en" ? " chars" : " 字"}
+            </span>
             <span>审查于 {relativeTime(contract.analyzed_at)}</span>
           </div>
         </div>

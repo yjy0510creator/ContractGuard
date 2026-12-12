@@ -8,6 +8,7 @@ from typing import Any
 from .segmenter import ClauseData
 
 RULES_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "rules.json"
+RULES_EN_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "rules_en.json"
 
 SEVERITY_WEIGHT = {"critical": 16, "high": 10, "medium": 5, "low": 2}
 SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -70,8 +71,9 @@ class RuleHit:
 
 
 @lru_cache
-def load_rules() -> list[Rule]:
-    with RULES_PATH.open("r", encoding="utf-8") as file:
+def load_rules(language: str = "zh") -> list[Rule]:
+    path = RULES_EN_PATH if language == "en" else RULES_PATH
+    with path.open("r", encoding="utf-8") as file:
         raw = json.load(file)
     return [
         Rule(
@@ -136,11 +138,12 @@ def scan_rules(
     clauses: list[ClauseData],
     contract_type: str = "其他合同",
     disabled_rules: list[str] | None = None,
+    language: str = "zh",
 ) -> list[RuleHit]:
     disabled = set(disabled_rules or [])
     hits: list[RuleHit] = []
 
-    for rule in load_rules():
+    for rule in load_rules(language):
         if rule.id in disabled:
             continue
         if "*" not in rule.contract_types and contract_type not in rule.contract_types:
@@ -150,13 +153,29 @@ def scan_rules(
             found = any(regex.search(text) for regex in rule.absence_regexes)
             if not found:
                 anchor = _find_anchor_clause(
-                    clauses, ("违约责任", "赔偿", "责任", "争议", "一般条款")
+                    clauses,
+                    (
+                        "违约责任",
+                        "赔偿",
+                        "责任",
+                        "争议",
+                        "一般条款",
+                        "liability",
+                        "indemnity",
+                        "limitation of liability",
+                        "miscellaneous",
+                    ),
+                )
+                evidence = (
+                    "No aggregate liability cap or exclusion of consequential loss was found in the contract."
+                    if language == "en"
+                    else "全文未发现责任限额/赔偿上限安排，存在无上限赔偿敞口。"
                 )
                 hits.append(
                     RuleHit(
                         rule=rule,
                         clause=anchor,
-                        evidence="全文未发现责任限额/赔偿上限安排，存在无上限赔偿敞口。",
+                        evidence=evidence,
                         confidence=0.88,
                         match_count=0,
                     )

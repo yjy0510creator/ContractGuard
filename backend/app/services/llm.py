@@ -12,6 +12,7 @@ from .rules import RuleHit, risk_label
 from .segmenter import ClauseData
 
 DISCLAIMER = "以上内容为基于合同文本的 AI 风险提示，不构成正式法律意见；重大交易请由执业律师复核。"
+DISCLAIMER_EN = "This is an AI-assisted risk summary based on the contract text, not formal legal advice. Have material transactions reviewed by qualified counsel."
 
 
 def _heading_without_article(heading: str) -> str:
@@ -27,7 +28,188 @@ class LLMResult:
     details: dict[str, dict[str, Any]]
 
 
-class MockLLM:
+class MockLLMEnglishMixin:
+    def _analyze_en(
+        self,
+        text: str,
+        clauses: list[ClauseData],
+        hits: list[RuleHit],
+        score: int,
+        contract_type: str,
+    ) -> LLMResult:
+        critical = [hit for hit in hits if hit.rule.severity == "critical"]
+        high = [hit for hit in hits if hit.rule.severity == "high"]
+        medium = [hit for hit in hits if hit.rule.severity in {"medium", "low"}]
+        if critical:
+            opening = "do not sign the current version without material revisions"
+        elif high:
+            opening = "revise the key clauses before signing"
+        elif hits:
+            opening = "the contract is broadly acceptable, with a few points to confirm"
+        else:
+            opening = "no high-risk pattern was detected; proceed with standard checks"
+
+        categories: dict[str, int] = {}
+        for hit in hits:
+            categories[hit.rule.category] = categories.get(hit.rule.category, 0) + 1
+        top_categories = sorted(categories.items(), key=lambda item: -item[1])[:3]
+        category_text = ", ".join(f"{name} ({count})" for name, count in top_categories)
+        summary = (
+            f"The contract has {len(clauses)} clauses and {len(hits)} flagged issues: "
+            f"{len(critical)} critical, {len(high)} high and {len(medium)} medium/low. "
+            f"Overall risk score: {score}/100. "
+            f"Risk is concentrated in {category_text or 'general commercial terms'}. "
+            f"Conclusion: {opening}."
+        )
+
+        priority = ", ".join(f"“{hit.rule.title}”" for hit in hits[:3]) or "none"
+        if not hits:
+            advice = (
+                "No high-risk clause was triggered. Still verify the contracting entity, "
+                "fees, payment milestones, invoices and annexes before signing."
+            )
+        elif not critical and not high:
+            advice = (
+                f"Only {len(hits)} item(s) remain to be confirmed ({priority}). "
+                "Confirm the acceptance criteria and payment mechanics in writing; no full negotiation cycle is needed."
+            )
+        else:
+            advice = (
+                f"Negotiation order: handle {priority} first, because they determine the maximum liability exposure "
+                "and project cash flow. Then address acceptance, confidentiality and notices. "
+                "Use the suggested redlines, and put any oral commitment into a written annex. "
+                "If the counterparty refuses to move on both the liability cap and unilateral termination, escalate "
+                "to management instead of signing under sales pressure."
+            )
+
+        details: dict[str, dict[str, Any]] = {}
+        for hit in hits:
+            details[hit.rule.id] = {
+                "explanation": (
+                    f"{hit.rule.description} The clause reads: “{hit.evidence}” "
+                    f"In context, this may be interpreted as an unfavourable {hit.rule.category} arrangement."
+                ),
+                "evidence_quote": hit.evidence,
+                "suggestion": hit.rule.suggestion,
+                "negotiation": hit.rule.negotiation,
+                "fallback": hit.rule.fallback,
+                "confidence": hit.confidence,
+            }
+        return LLMResult(
+            provider=self.name,
+            model=self.model,
+            summary=summary,
+            overall_advice=advice,
+            details=details,
+        )
+
+    def _chat_en(
+        self,
+        contract: Contract,
+        clauses: list[Clause],
+        findings: list[Finding],
+        question: str,
+    ) -> tuple[str, list[dict[str, Any]]]:
+        index = BM25Index(clauses)
+        relevance = {hit.clause.id: hit.score for hit in index.search(question, top_k=20)}
+
+        def citations_for(items: list[Clause], limit: int = 3) -> list[dict[str, Any]]:
+            result = []
+            for clause in items[:limit]:
+                quote, score, verified = verified_quote(
+                    clause.text[:180] + ("…" if len(clause.text) > 180 else ""),
+                    clause.text,
+                )
+                result.append(
+                    {
+                        "clause_id": clause.id,
+                        "clause_index": clause.index,
+                        "heading": clause.heading,
+                        "quote": quote,
+                        "relevance": round(relevance.get(clause.id, 0.0), 3),
+                        "verified": verified,
+                        "grounding_score": round(score, 3),
+                    }
+                )
+            return result
+
+        def finding_lines(items: list[Finding]) -> str:
+            lines = []
+            for finding in items:
+                clause = next((c for c in clauses if c.id == finding.clause_id), None)
+                ref = f"Article {clause.index}" if clause else "the contract"
+                lines.append(
+                    f"- **{finding.title}** ({finding.severity}, {ref}): {finding.suggestion}"
+                )
+            return "\n".join(lines)
+
+        lower = question.lower()
+        if any(word in lower for word in ("risk", "issue", "sign", "overall", "summary")):
+            top = findings[:6]
+            if not top:
+                answer = "No high-risk clause was triggered. Still verify the parties, fees, payment milestones, invoicing and annexes."
+                return answer + "\n\n" + DISCLAIMER_EN, citations_for(
+                    [hit.clause for hit in index.search("contract payment fees", top_k=3)]
+                )
+            answer = (
+                f"The overall risk score is **{contract.risk_score}/100**. "
+                f"{len(findings)} issue(s) were identified; the most important are:\n\n"
+                + finding_lines(top)
+                + "\n\nAddress the first three before signing."
+            )
+            cited = [
+                clause
+                for finding in top
+                if finding.clause_id
+                for clause in clauses
+                if clause.id == finding.clause_id
+            ]
+            return answer + "\n\n" + DISCLAIMER_EN, citations_for(cited)
+
+        topics = [
+            (("payment", "invoice", "fee", "cash"), ("payment", "invoice", "fee"), "payment"),
+            (("liability", "cap", "damages", "indemn"), ("liability", "damages", "indemnity"), "liability"),
+            (("ip", "intellectual property", "ownership"), ("intellectual property", "work product"), "IP"),
+            (("confidential", "nda", "secret"), ("confidential", "secret"), "confidentiality"),
+            (("terminate", "termination", "exit"), ("termination", "terminate"), "termination"),
+            (("jurisdiction", "arbitration", "court", "dispute"), ("jurisdiction", "arbitration", "court"), "dispute resolution"),
+            (("data", "breach", "privacy"), ("data", "breach", "personal data"), "data protection"),
+        ]
+        for query_words, clause_words, category in topics:
+            if any(word in lower for word in query_words):
+                matched = [
+                    item
+                    for item in findings
+                    if item.category.lower() == category.lower()
+                ]
+                relevant = [hit.clause for hit in index.search(" ".join(clause_words), top_k=3)]
+                if matched:
+                    answer = f"On **{category}**, the contract has {len(matched)} item(s) to review:\n\n" + finding_lines(matched)
+                else:
+                    answer = f"The following clauses relate to **{category}**; no high-risk pattern was triggered:"
+                if relevant:
+                    answer += "\n\n" + "\n\n".join(
+                        f"> Article {clause.index} — {clause.heading}\n> {clause.text[:220]}…"
+                        for clause in relevant
+                    )
+                return answer + "\n\n" + DISCLAIMER_EN, citations_for(relevant)
+
+        relevant = [hit.clause for hit in index.search(question, top_k=3)]
+        if relevant:
+            answer = "I found these clauses:\n\n" + "\n\n".join(
+                f"**Article {clause.index} — {clause.heading}**\n> {clause.text[:300]}…"
+                for clause in relevant
+            )
+            return answer + "\n\n" + DISCLAIMER_EN, citations_for(relevant)
+        return (
+            "I could not find a relevant clause. Ask about risk, payment, liability, IP, confidentiality, termination or jurisdiction."
+            + "\n\n"
+            + DISCLAIMER_EN,
+            [],
+        )
+
+
+class MockLLM(MockLLMEnglishMixin):
     """离线可演示的确定性法律文本生成器。
 
     规则引擎负责“发现风险”，MockLLM 负责把风险翻译成业务语言、
@@ -45,7 +227,10 @@ class MockLLM:
         score: int,
         level_label: str,
         contract_type: str,
+        language: str = "zh",
     ) -> LLMResult:
+        if language == "en":
+            return self._analyze_en(text, clauses, hits, score, contract_type)
         critical = [hit for hit in hits if hit.rule.severity == "critical"]
         high = [hit for hit in hits if hit.rule.severity == "high"]
         medium = [hit for hit in hits if hit.rule.severity in {"medium", "low"}]
@@ -122,6 +307,8 @@ class MockLLM:
         findings: list[Finding],
         question: str,
     ) -> tuple[str, list[dict[str, Any]]]:
+        if (contract.meta or {}).get("language") == "en":
+            return self._chat_en(contract, clauses, findings, question)
         query = question.strip()
         index = BM25Index(clauses)
         relevance = {hit.clause.id: hit.score for hit in index.search(query, top_k=20)}
@@ -289,6 +476,7 @@ class MaaSLLM:
         score: int,
         level_label: str,
         contract_type: str,
+        language: str = "zh",
     ) -> LLMResult:
         compact_clauses = [
             {"index": clause.index, "heading": clause.heading, "text": clause.text[:1200]}
@@ -310,15 +498,26 @@ class MaaSLLM:
                 for hit in hits
             ],
         }
-        system = (
-            "你是服务中小企业的中国商事合同审查律师。只依据给定合同文本和规则命中结果分析，"
-            "不要编造法条或事实。输出严格 JSON，字段为：summary（120字以内总体结论）、"
-            "overall_advice（150字以内谈判策略）、details（对象，key 为 rule_id，"
-            "value 包含 explanation/evidence_quote/suggestion/negotiation/fallback/confidence）。"
-            "evidence_quote 必须逐字摘自合同原文，不得改写；找不到原文时留空字符串。"
-            "language 为简体中文，语气专业、具体、可执行。"
-        )
-        user = "请分析以下合同：\n" + json.dumps(payload, ensure_ascii=False)
+        if language == "en":
+            system = (
+                "You are a commercial contract review lawyer for small and medium businesses. "
+                "Use only the supplied contract text and rule hits; do not invent facts or statutes. "
+                "Return strict JSON with summary, overall_advice, and details keyed by rule_id. "
+                "Each detail must include explanation, evidence_quote, suggestion, negotiation, fallback and confidence. "
+                "evidence_quote must be copied verbatim from the contract; use an empty string if no quote exists. "
+                "Write in professional, specific English."
+            )
+            user = "Analyze the following contract:\n" + json.dumps(payload, ensure_ascii=False)
+        else:
+            system = (
+                "你是服务中小企业的中国商事合同审查律师。只依据给定合同文本和规则命中结果分析，"
+                "不要编造法条或事实。输出严格 JSON，字段为：summary（120字以内总体结论）、"
+                "overall_advice（150字以内谈判策略）、details（对象，key 为 rule_id，"
+                "value 包含 explanation/evidence_quote/suggestion/negotiation/fallback/confidence）。"
+                "evidence_quote 必须逐字摘自合同原文，不得改写；找不到原文时留空字符串。"
+                "language 为简体中文，语气专业、具体、可执行。"
+            )
+            user = "请分析以下合同：\n" + json.dumps(payload, ensure_ascii=False)
         try:
             content = self._chat(
                 [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -343,7 +542,9 @@ class MaaSLLM:
                 details=details,
             )
         except Exception:  # noqa: BLE001
-            result = self.fallback.analyze(text, clauses, hits, score, level_label, contract_type)
+            result = self.fallback.analyze(
+                text, clauses, hits, score, level_label, contract_type, language
+            )
             result.provider = "maas-fallback"
             result.model = self.model
             return result
@@ -359,12 +560,21 @@ class MaaSLLM:
             {"index": clause.index, "heading": clause.heading, "text": clause.text[:1500]}
             for clause in clauses[:30]
         ]
-        system = (
-            "你是合同审查助手。只依据提供的合同条款回答，引用条款编号；"
-            "不能确定时明确说“合同中未约定”。输出 JSON："
-            '{"answer": "markdown 格式回答", "citations": [{"clause_index": 1, "heading": "...", "quote": "..."}]}。'
-            "回答控制在 400 字以内，结尾提醒不构成正式法律意见。"
-        )
+        english = (contract.meta or {}).get("language") == "en"
+        if english:
+            system = (
+                "You are a contract review assistant. Answer only from the supplied clauses and cite clause numbers. "
+                "If the contract is silent, say so explicitly. Return JSON: "
+                '{"answer": "markdown answer", "citations": [{"clause_index": 1, "heading": "...", "quote": "..."}]}. '
+                "Keep the answer under 300 words and end with a non-legal-advice note."
+            )
+        else:
+            system = (
+                "你是合同审查助手。只依据提供的合同条款回答，引用条款编号；"
+                "不能确定时明确说“合同中未约定”。输出 JSON："
+                '{"answer": "markdown 格式回答", "citations": [{"clause_index": 1, "heading": "...", "quote": "..."}]}。'
+                "回答控制在 400 字以内，结尾提醒不构成正式法律意见。"
+            )
         user = json.dumps(
             {"question": question, "contract_title": contract.title, "clauses": context},
             ensure_ascii=False,

@@ -5,7 +5,18 @@ import { ArrowRight, Check, FileText, Loader2, UploadCloud, X } from "lucide-rea
 import { api, ApiError, streamContractEvents } from "../lib/api";
 import type { AnalysisEvent } from "../lib/api";
 
-const contractTypes = ["服务合同", "采购合同", "开发合同", "保密协议", "劳动合同", "其他合同"];
+const contractTypes = [
+  "服务合同",
+  "采购合同",
+  "开发合同",
+  "保密协议",
+  "劳动合同",
+  "其他合同",
+  "Service Agreement",
+  "NDA",
+  "Purchase Agreement",
+  "Development Agreement",
+];
 
 const stages = [
   { key: "segmenting", label: "解析文档结构与条款" },

@@ -86,6 +86,7 @@ def apply_playbook(
     clauses: list[ClauseData],
     hits: list[RuleHit],
     config: dict[str, Any],
+    language: str = "zh",
 ) -> tuple[list[RuleHit], list[dict[str, Any]]]:
     """把企业 Playbook 编译成对规则命中的抑制、降级与自定义规则。
 
@@ -117,24 +118,44 @@ def apply_playbook(
         else:
             _remove(result, "R-022", "由企业级上限不足规则替代", adjustments)
             cap_clause = _clause_with(clauses, r"(?:不超过|上限|限额|最高).{0,40}?\d{1,3}\s*%")
-            cap_rule = Rule(
-                id="PLAYBOOK-CAP",
-                title="赔偿上限低于企业标准",
-                category="责任限制",
-                severity="high",
-                description=(
-                    f"合同赔偿上限为 {cap_percent}%，低于企业要求的 {required_percent}%。"
-                    "上限不足会在重大事故中削弱保障。"
-                ),
-                patterns=[r"(?:不超过|上限|限额|最高).{0,40}?\d{1,3}\s*%"],
-                absence_patterns=[],
-                suggestion=f"将累计赔偿上限提高到合同价款的 {required_percent}%，并明确排除间接损失。",
-                negotiation="用“保障能力”沟通：过低的上限会让甲方在事故中无法获得实质赔偿，可接受按风险类型分层设置。",
-                fallback=f"至少争取合同价款 {max(50, required_percent // 2)}% 的上限，并对数据/知识产权单列子限额。",
-                legal_basis="企业自定义规则（非法律意见）",
-                tags=["企业自定义", "责任上限"],
-                contract_types=["*"],
-            )
+            if language == "en":
+                cap_rule = Rule(
+                    id="PLAYBOOK-CAP",
+                    title="Liability cap below policy",
+                    category="Liability",
+                    severity="high",
+                    description=(
+                        f"The liability cap is {cap_percent}%, below the policy requirement of {required_percent}%. "
+                        "This may leave the customer under-compensated in a major incident."
+                    ),
+                    patterns=[r"(?:limited\s+to|capped\s+at|shall\s+not\s+exceed).{0,40}?\d{1,3}\s*%"],
+                    absence_patterns=[],
+                    suggestion=f"Raise the aggregate cap to {required_percent}% of contract value and exclude indirect losses.",
+                    negotiation="Frame the cap as protection for both parties; offer a higher cap for data and IP claims.",
+                    fallback=f"At minimum, seek {max(50, required_percent // 2)}% of contract value and separate data/IP super-caps.",
+                    legal_basis="Enterprise policy; not legal advice.",
+                    tags=["Enterprise policy", "Liability cap"],
+                    contract_types=["*"],
+                )
+            else:
+                cap_rule = Rule(
+                    id="PLAYBOOK-CAP",
+                    title="赔偿上限低于企业标准",
+                    category="责任限制",
+                    severity="high",
+                    description=(
+                        f"合同赔偿上限为 {cap_percent}%，低于企业要求的 {required_percent}%。"
+                        "上限不足会在重大事故中削弱保障。"
+                    ),
+                    patterns=[r"(?:不超过|上限|限额|最高).{0,40}?\d{1,3}\s*%"],
+                    absence_patterns=[],
+                    suggestion=f"将累计赔偿上限提高到合同价款的 {required_percent}%，并明确排除间接损失。",
+                    negotiation="用“保障能力”沟通：过低的上限会让甲方在事故中无法获得实质赔偿，可接受按风险类型分层设置。",
+                    fallback=f"至少争取合同价款 {max(50, required_percent // 2)}% 的上限，并对数据/知识产权单列子限额。",
+                    legal_basis="企业自定义规则（非法律意见）",
+                    tags=["企业自定义", "责任上限"],
+                    contract_types=["*"],
+                )
             result.append(RuleHit(rule=cap_rule, clause=cap_clause, evidence=cap_clause.text[:160], confidence=0.93))
             adjustments.append(
                 {

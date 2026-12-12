@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..models import AnalysisRun, AuditLog, Clause, Contract, Finding, Playbook
 from .grounding import grounding_score
+from .language import detect_language
 from .llm import get_llm
 from .playbook_engine import apply_playbook, resolve_contract_type_config
 from .rules import SEVERITY_ORDER, compute_risk, risk_label, scan_rules
@@ -58,10 +59,26 @@ def analyze_contract(
         db.commit()
         return contract
 
-    _notify(progress, "segmenting", 18, "正在切分条款结构")
+    language = detect_language(text)
+    _notify(
+        progress,
+        "segmenting",
+        18,
+        "Segmenting clauses" if language == "en" else "正在切分条款结构",
+    )
     segment = split_clauses(text)
     contract_type = contract.contract_type or guess_contract_type(segment.title, text)
-    if contract_type in {"", "其他合同"} and segment.title:
+    if language == "en" and contract_type in {
+        "服务合同",
+        "采购合同",
+        "开发合同",
+        "保密协议",
+        "劳动合同",
+        "其他合同",
+    }:
+        contract.contract_type = guess_contract_type(segment.title, text)
+        contract_type = contract.contract_type
+    if contract_type in {"", "其他合同", "Other"} and segment.title:
         contract.contract_type = guess_contract_type(segment.title, text)
 
     config = resolve_contract_type_config(
@@ -69,8 +86,10 @@ def analyze_contract(
     )
     disabled = list(config.get("blocked_clauses", []))
     _notify(progress, "rules", 38, "规则引擎扫描 22 类风险")
-    hits = scan_rules(text, segment.clauses, contract.contract_type, disabled)
-    hits, playbook_adjustments = apply_playbook(text, segment.clauses, hits, config)
+    hits = scan_rules(text, segment.clauses, contract.contract_type, disabled, language)
+    hits, playbook_adjustments = apply_playbook(
+        text, segment.clauses, hits, config, language
+    )
     score, level, level_label = compute_risk(hits, config.get("risk_appetite", "balanced"))
 
     _notify(progress, "llm", 62, "大模型语义复核与解释")
@@ -82,6 +101,7 @@ def analyze_contract(
         score=score,
         level_label=level_label,
         contract_type=contract.contract_type,
+        language=language,
     )
 
     clause_rows: dict[int, Clause] = {}
@@ -151,6 +171,7 @@ def analyze_contract(
         **(contract.meta or {}),
         "chars": segment.stats["chars"],
         "clauses": segment.stats["clauses"],
+        "language": language,
         "parties": segment.parties,
         "detected_title": segment.title,
         "risk_label": level_label,
@@ -194,6 +215,67 @@ def analyze_contract(
     return contract
 
 
+def _build_report_en(contract: Contract, findings: list[Finding]) -> str:
+    level = {
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low",
+    }.get(contract.risk_level, contract.risk_level)
+    clauses = {clause.id: clause for clause in contract.clauses}
+    lines = [
+        f"# Contract Risk Review — {contract.title}",
+        "",
+        f"- Counterparty: {contract.counterparty or 'Not provided'}",
+        f"- Contract type: {contract.contract_type}",
+        f"- Reviewed at: {contract.analyzed_at:%Y-%m-%d %H:%M} UTC",
+        f"- Overall risk score: **{contract.risk_score}/100** ({level})",
+        f"- Findings: {len(findings)}",
+        f"- Engine: {contract.provider} / {contract.model}",
+        "",
+        "## 1. Executive summary",
+        "",
+        contract.summary or "No summary.",
+        "",
+        contract.overall_advice or "",
+        "",
+        "## 2. Findings",
+        "",
+    ]
+    for index, finding in enumerate(findings, start=1):
+        clause = clauses.get(finding.clause_id or -1)
+        location = f"Article {clause.index} — {clause.heading}" if clause else "Entire contract"
+        lines.extend(
+            [
+                f"### {index}. {finding.title}",
+                "",
+                f"- **Severity**: {finding.severity}",
+                f"- **Location**: {location}",
+                f"- **Issue**: {finding.description}",
+                f"- **Evidence**: {finding.evidence}",
+                f"- **Suggested redline**: {finding.suggestion}",
+                f"- **Negotiation**: {finding.negotiation}",
+                f"- **Fallback**: {finding.fallback}",
+                f"- **Legal reference**: {finding.legal_basis or '—'}",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            "## 3. Pre-signing checklist",
+            "",
+            "- [ ] Verify the contracting entity and signatory authority",
+            "- [ ] Confirm fees, taxes, invoicing and payment milestones",
+            "- [ ] Attach the agreed SOW, SLA and annexes",
+            "- [ ] Complete redlines for high-risk clauses and keep a version record",
+            "- [ ] Have material contracts reviewed by qualified counsel",
+            "",
+            "> This report is an AI-assisted risk summary, not formal legal advice.",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def build_report_markdown(contract: Contract) -> str:
     clauses = {clause.id: clause for clause in contract.clauses}
     findings = sorted(
@@ -203,6 +285,8 @@ def build_report_markdown(contract: Contract) -> str:
             -item.confidence,
         ),
     )
+    if (contract.meta or {}).get("language") == "en":
+        return _build_report_en(contract, findings)
     lines = [
         f"# 《{contract.title}》合同风险审查报告",
         "",

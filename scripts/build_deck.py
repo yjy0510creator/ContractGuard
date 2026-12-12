@@ -441,7 +441,7 @@ principles = [
     ("可解释", "每项风险有规则编号、原文证据、置信度"),
     ("可回退", "MaaS 超时 / JSON 失败 → Mock，演示不中断"),
     ("可配置", "风险偏好、责任上限、账期、禁用规则"),
-    ("可扩展", "规则 JSON 化，新增合同类型无需改代码"),
+    ("可扩展", "规则 JSON 化，中英文双规则包"),
 ]
 x = 0.7
 for i, (title, desc) in enumerate(principles):
@@ -752,7 +752,7 @@ for i, (time, title, desc, active) in enumerate(phases):
     x += 3.0
 # bottom three bets
 bets = [
-    ("产品", "OCR / 英文 / Word 插件 / 团队协作"),
+    ("产品", "OCR / Word 插件 / 团队协作 / 英文界面"),
     ("规则", "行业规则包 + 回标评估 + 规则管理后台"),
     ("商业", "云市场 + 渠道 + 企业私有化"),
 ]

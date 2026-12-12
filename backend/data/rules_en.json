@@ -1,0 +1,423 @@
+[
+  {
+    "id": "R-001",
+    "title": "Unlimited or joint liability",
+    "category": "Liability",
+    "severity": "critical",
+    "description": "Liability is uncapped, joint and several, or covers all losses without a contractual limit.",
+    "patterns": [
+      "unlimited(?:\\s+joint\\s+and\\s+several)?\\s+liability",
+      "joint\\s+and\\s+several\\s+liability",
+      "(?:all|any\\s+and\\s+all)\\s+(?:losses|damages|liabilities)",
+      "(?:no|without\\s+(?:a|any))\\s+(?:cap|limit)\\s+on\\s+liability",
+      "liability\\s+shall\\s+not\\s+be\\s+limited"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Cap aggregate liability at a multiple of fees paid and exclude indirect, consequential and lost-profit damages.",
+    "negotiation": "Link the cap to the fees paid; offer a higher cap for data breach or IP infringement instead of unlimited liability.",
+    "fallback": "At minimum, exclude indirect and consequential losses and set a separate super-cap for data/IP claims.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Liability", "Cap"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-002",
+    "title": "No aggregate liability cap",
+    "category": "Liability",
+    "severity": "critical",
+    "description": "The contract does not contain an aggregate liability cap or an exclusion of consequential loss.",
+    "patterns": [],
+    "absence_patterns": [
+      "(?:liability|damages).{0,60}(?:shall\\s+not\\s+exceed|limited\\s+to|capped\\s+at|aggregate\\s+liability)",
+      "(?:exclude|not\\s+include).{0,40}(?:indirect|consequential|special)\\s+(?:loss|damages)"
+    ],
+    "suggestion": "Add an aggregate liability cap and a mutual exclusion of indirect and consequential damages.",
+    "negotiation": "A cap protects both sides; propose a mutual cap and carve-outs only for confidentiality, IP and gross negligence.",
+    "fallback": "If no cap is accepted, exclude indirect losses and add a notification and mitigation duty.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Liability", "Absence"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-003",
+    "title": "One-sided termination for convenience",
+    "category": "Termination",
+    "severity": "critical",
+    "description": "One party may terminate at any time, for any reason, without liability or notice.",
+    "patterns": [
+      "(?:company|client|customer|party\\s+a).{0,40}(?:may|shall\\s+have\\s+the\\s+right\\s+to).{0,30}(?:terminate|cancel).{0,30}(?:at\\s+any\\s+time|for\\s+any\\s+reason|without\\s+cause)",
+      "(?:terminate|cancel).{0,40}(?:without\\s+(?:liability|notice|compensation))",
+      "termination\\s+for\\s+convenience.{0,30}(?:without\\s+(?:liability|notice|compensation))"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Make termination for convenience mutual, require 30 days' notice, and pay for work performed and committed costs.",
+    "negotiation": "Accept a convenience termination right only with notice, wind-down support and payment for work in progress.",
+    "fallback": "At least require 30 days' notice and payment for accepted deliverables and non-cancellable costs.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Termination", "Unilateral"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-004",
+    "title": "Excessive payment period",
+    "category": "Payment",
+    "severity": "high",
+    "description": "Payment is due after a long period, creating cash-flow exposure.",
+    "patterns": [
+      "(?:within|after)\\s*(?:60|90|120|180)\\s*(?:calendar\\s+)?days",
+      "net\\s*(?:60|90|120|180)",
+      "(?:payment|invoice).{0,30}(?:60|90|120|180)\\s*(?:days|calendar\\s+days)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Shorten payment to 30 days after invoice and add late-payment interest.",
+    "negotiation": "Tie payment to acceptance, not to end-customer payment; offer milestone invoices to reduce the buyer's approval burden.",
+    "fallback": "At minimum, add late-payment interest and a right to suspend work after 30 days of non-payment.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Payment", "Cash flow"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-005",
+    "title": "Automatic renewal",
+    "category": "Term",
+    "severity": "medium",
+    "description": "The contract renews automatically unless a short notice is given.",
+    "patterns": [
+      "automatic(?:ally)?\\s+renew",
+      "auto-?renew",
+      "renew(?:ed)?\\s+for\\s+(?:successive|additional)\\s+(?:terms|periods)",
+      "unless\\s+(?:either\\s+party\\s+)?(?:gives|provides)\\s+notice"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Remove automatic renewal or require affirmative renewal 30 days before expiry.",
+    "negotiation": "Replace auto-renewal with a mutual renewal decision and a price-review checkpoint.",
+    "fallback": "Keep renewal but require 60 days' notice and cap the renewal price increase.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Term", "Renewal"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-006",
+    "title": "All IP assigned to the client",
+    "category": "Intellectual property",
+    "severity": "high",
+    "description": "All intellectual property, including pre-existing and reusable components, is assigned to the client.",
+    "patterns": [
+      "(?:all|any\\s+and\\s+all)\\s+intellectual\\s+property.{0,60}(?:owned\\s+by|vest\\s+in|assigned\\s+to|belong\\s+to).{0,20}(?:client|company|party\\s+a)",
+      "(?:client|company|party\\s+a).{0,40}(?:owns|shall\\s+own).{0,30}(?:all|any\\s+and\\s+all)\\s+intellectual\\s+property",
+      "work\\s+product.{0,40}(?:belong|vest|assign).{0,20}(?:client|company|party\\s+a)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Assign only deliverables and custom work product; retain pre-existing tools, know-how and reusable components under a license.",
+    "negotiation": "Separate background IP from foreground deliverables; grant the client a perpetual license to embedded components.",
+    "fallback": "At minimum, retain ownership of pre-existing IP and reusable modules and grant a broad license to the client.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["IP", "Ownership"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-007",
+    "title": "Perpetual confidentiality obligation",
+    "category": "Confidentiality",
+    "severity": "medium",
+    "description": "Confidentiality survives indefinitely or for an unusually long period.",
+    "patterns": [
+      "perpetual(?:ly)?\\s+(?:confidentiality|confidential)",
+      "indefinitely\\s+(?:confidential|confidentiality)",
+      "confidentiality.{0,40}(?:survive|continue).{0,20}(?:indefinitely|perpetually)",
+      "obligations?.{0,30}survive.{0,30}(?:5|10)\\s+years"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Limit confidentiality to 3-5 years after termination, with trade secrets protected for as long as they remain secret.",
+    "negotiation": "Agree a finite term for ordinary confidential information and a separate trade-secret carve-out.",
+    "fallback": "Accept a longer term only for source code and trade secrets, not for all commercial information.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Confidentiality", "Term"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-008",
+    "title": "Excessive penalty or liquidated damages",
+    "category": "Liability",
+    "severity": "high",
+    "description": "Liquidated damages or penalties are disproportionate to the contract value.",
+    "patterns": [
+      "(?:liquidated\\s+damages|penalty|penalties).{0,40}(?:30|40|50|60|80|100)\\s*%",
+      "(?:30|40|50|60|80|100)\\s*%.{0,30}(?:liquidated\\s+damages|penalty|penalties)",
+      "daily\\s+penalty.{0,30}(?:1|2|3|5)\\s*%"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Cap liquidated damages at 10-20% of the contract value and make them the sole remedy for delay.",
+    "negotiation": "Frame the cap as a shared risk allocation; offer service credits instead of cash penalties.",
+    "fallback": "At minimum, set an aggregate cap and a cure period before penalties apply.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Penalty", "Liquidated damages"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-009",
+    "title": "Unfavourable jurisdiction or venue",
+    "category": "Dispute resolution",
+    "severity": "high",
+    "description": "Disputes must be brought in the counterparty's home courts or a venue unfavourable to the supplier.",
+    "patterns": [
+      "(?:courts?|arbitration).{0,50}(?:client|company|party\\s+a).{0,40}(?:domicile|location|jurisdiction|seat)",
+      "(?:exclusive\\s+jurisdiction).{0,40}(?:client|company|party\\s+a)",
+      "venue.{0,30}(?:client|company|party\\s+a).{0,30}(?:courts?|arbitration)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Use a neutral venue or the supplier's home courts; if arbitration, agree a neutral seat and language.",
+    "negotiation": "Propose arbitration in a neutral city or the defendant's courts as a balanced compromise.",
+    "fallback": "At minimum, avoid exclusive jurisdiction in the counterparty's home city for all disputes.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Dispute", "Jurisdiction"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-010",
+    "title": "Heavy data breach liability and notice",
+    "category": "Data protection",
+    "severity": "high",
+    "description": "Data breach notice is extremely short or liability for data incidents is unlimited.",
+    "patterns": [
+      "within\\s*24\\s*hours.{0,30}(?:notify|notice|report)",
+      "data\\s+breach.{0,50}(?:all|any\\s+and\\s+all)\\s+(?:losses|damages|liability)",
+      "indemnify.{0,40}data\\s+breach",
+      "personal\\s+data.{0,40}(?:unlimited|all)\\s+(?:liability|losses)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Use a 72-hour notification standard, require cooperation, and cap data liability separately.",
+    "negotiation": "Align notice with GDPR-style 72 hours and allocate responsibility based on fault and control.",
+    "fallback": "At minimum, replace 24 hours with 72 hours and add a separate data-breach cap.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Data", "Breach"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-011",
+    "title": "Deemed acceptance or vague acceptance criteria",
+    "category": "Acceptance",
+    "severity": "medium",
+    "description": "Silence or failure to object is deemed acceptance, or acceptance criteria are controlled by the client.",
+    "patterns": [
+      "deemed\\s+(?:to\\s+be\\s+)?accepted",
+      "automatically\\s+deemed.{0,20}accept",
+      "failure\\s+to\\s+object.{0,30}(?:accept|acceptance)",
+      "acceptance\\s+criteria.{0,30}(?:determined|decided).{0,20}(?:client|company|party\\s+a)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Define objective acceptance criteria and a 10-business-day review period with written notice.",
+    "negotiation": "Offer a joint acceptance checklist and a cure period for defects.",
+    "fallback": "At minimum, require written acceptance and a defined review period.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Acceptance", "Delivery"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-012",
+    "title": "Narrow force majeure",
+    "category": "Performance",
+    "severity": "medium",
+    "description": "Force majeure excludes events such as epidemics, government action or supply disruptions.",
+    "patterns": [
+      "force\\s+majeure.{0,50}(?:does\\s+not\\s+include|shall\\s+not\\s+include|excludes)",
+      "(?:epidemic|pandemic|government\\s+action).{0,40}(?:excluded|not\\s+(?:included|covered))"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Use a broad force majeure definition and a suspension/termination mechanism after a prolonged event.",
+    "negotiation": "Add epidemics, government orders and supply-chain failures to the force majeure list.",
+    "fallback": "At minimum, add a notice and mitigation duty and a 60-day termination right.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Force majeure", "Performance"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-013",
+    "title": "Exclusivity or non-compete",
+    "category": "Restrictive covenant",
+    "severity": "high",
+    "description": "The supplier is restricted from serving competing customers or products.",
+    "patterns": [
+      "exclusive(?:ly)?\\s+(?:supplier|provider|partner|arrangement)",
+      "non-?compete",
+      "shall\\s+not.{0,40}(?:competing|similar)\\s+(?:products|services|customers)",
+      "shall\\s+not\\s+(?:directly\\s+or\\s+indirectly\\s+)?solicit"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Limit exclusivity by scope, term and territory, and add minimum-volume or revenue commitments.",
+    "negotiation": "Accept exclusivity only with a minimum commitment and a clear carve-out for existing customers.",
+    "fallback": "At minimum, add a term limit and a performance-based exit.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Exclusivity", "Competition"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-014",
+    "title": "Unilateral price or scope change",
+    "category": "Change control",
+    "severity": "high",
+    "description": "The client may change fees or the scope unilaterally.",
+    "patterns": [
+      "(?:company|client|customer|party\\s+a).{0,40}(?:may|reserves\\s+the\\s+right\\s+to).{0,30}(?:change|adjust|modify).{0,30}(?:fees|prices|scope|services)",
+      "(?:fees|prices).{0,30}(?:determined|adjusted).{0,20}(?:company|client|party\\s+a)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Require written change orders and mutual agreement for scope or price changes.",
+    "negotiation": "Accept a change-control process with impact assessment and signed change orders.",
+    "fallback": "At minimum, require 30 days' notice and a right to terminate if the change is material.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Change control", "Price"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-015",
+    "title": "Broad indemnity",
+    "category": "Indemnity",
+    "severity": "high",
+    "description": "The supplier must indemnify the client for all losses, including third-party claims beyond its control.",
+    "patterns": [
+      "indemnify.{0,50}(?:all|any\\s+and\\s+all)\\s+(?:losses|claims|damages|costs)",
+      "hold\\s+harmless.{0,50}(?:all|any\\s+and\\s+all)",
+      "defend.{0,30}indemnify.{0,30}(?:all|any)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Limit indemnity to third-party claims caused by the supplier's breach, negligence or IP infringement.",
+    "negotiation": "Make indemnities mutual and carve out claims caused by the client's acts or omissions.",
+    "fallback": "At minimum, exclude indirect losses and require prompt notice and control of the defence.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Indemnity", "Liability"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-016",
+    "title": "Broad audit right",
+    "category": "Audit",
+    "severity": "medium",
+    "description": "The client may audit books, records or systems at any time without limits.",
+    "patterns": [
+      "audit.{0,40}(?:books|records|systems|premises)",
+      "inspect.{0,40}(?:books|records|systems)",
+      "audit\\s+right.{0,30}(?:unlimited|at\\s+any\\s+time)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Limit audits to once a year, on reasonable notice, during business hours and subject to confidentiality.",
+    "negotiation": "Offer an annual compliance review with a defined scope and confidentiality undertaking.",
+    "fallback": "At minimum, require 10 business days' notice and limit the audit to relevant records.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Audit", "Compliance"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-017",
+    "title": "Asymmetric assignment restriction",
+    "category": "Assignment",
+    "severity": "medium",
+    "description": "The client may assign the contract but the supplier may not, or assignment requires one-sided consent.",
+    "patterns": [
+      "(?:company|client|customer|party\\s+a).{0,30}(?:may|is\\s+entitled\\s+to)\\s+assign",
+      "(?:supplier|contractor|provider|party\\s+b).{0,30}(?:may\\s+not|shall\\s+not).{0,20}assign",
+      "assignment.{0,30}(?:prior\\s+written\\s+consent).{0,30}(?:company|client|party\\s+a)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Make assignment mutual and permit assignment to affiliates or in connection with a merger.",
+    "negotiation": "Accept consent requirements only if consent cannot be unreasonably withheld.",
+    "fallback": "At minimum, allow assignment to affiliates and in a change of control.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Assignment", "Change of control"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-018",
+    "title": "Foreign law or offshore arbitration",
+    "category": "Dispute resolution",
+    "severity": "high",
+    "description": "The contract is governed by a foreign law or requires offshore arbitration.",
+    "patterns": [
+      "governed\\s+by\\s+the\\s+laws\\s+of\\s+(?:england|the\\s+united\\s+states|singapore|hong\\s+kong|cayman)",
+      "governed\\s+by\\s+foreign\\s+law",
+      "arbitration.{0,40}(?:singapore|hong\\s+kong|london|new\\s+york)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Use the supplier's home law and a neutral arbitral seat, or the defendant's courts.",
+    "negotiation": "Agree a neutral seat such as Singapore or Hong Kong with English-language arbitration.",
+    "fallback": "At minimum, avoid exclusive offshore jurisdiction and agree a mutual dispute process.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Dispute", "Cross-border"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-019",
+    "title": "Long post-termination obligations",
+    "category": "Termination",
+    "severity": "medium",
+    "description": "Obligations to provide services or support continue for years after termination.",
+    "patterns": [
+      "survive\\s+termination.{0,40}(?:5|10)\\s+years",
+      "after\\s+termination.{0,40}(?:continue|remain).{0,30}(?:provide|support|services)",
+      "perpetual\\s+(?:support|maintenance)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Limit post-termination support to a paid transition period of 30-90 days.",
+    "negotiation": "Offer a paid transition assistance period and a separate maintenance agreement.",
+    "fallback": "At minimum, cap the transition period and require payment for post-termination work.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Termination", "Transition"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-020",
+    "title": "Deemed notice on sending",
+    "category": "Notices",
+    "severity": "medium",
+    "description": "A notice is deemed received when sent, even if it never arrives.",
+    "patterns": [
+      "deemed\\s+(?:to\\s+have\\s+been\\s+)?received",
+      "notice.{0,30}(?:effective|deemed).{0,20}(?:upon|when)\\s+(?:sending|sent)",
+      "email.{0,30}(?:deemed|constitute).{0,20}(?:notice|receipt)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Deem notice received on the next business day after email, with a read-receipt or delivery confirmation.",
+    "negotiation": "Use email plus a portal or courier for termination and indemnity notices.",
+    "fallback": "At minimum, require a read receipt and a backup delivery method.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Notices", "Procedure"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-021",
+    "title": "Strict subcontracting restriction",
+    "category": "Subcontracting",
+    "severity": "medium",
+    "description": "Subcontracting is prohibited or requires one-sided consent.",
+    "patterns": [
+      "shall\\s+not\\s+subcontract",
+      "no\\s+subcontracting\\s+without\\s+(?:prior\\s+)?(?:written\\s+)?consent",
+      "subcontractor.{0,30}(?:prohibited|not\\s+permitted)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Permit subcontracting to qualified subcontractors with the supplier remaining responsible.",
+    "negotiation": "Offer a list of approved subcontractors and flow-down obligations.",
+    "fallback": "At minimum, allow subcontracting for standard components with notice.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Subcontracting", "Delivery"],
+    "contract_types": ["*"]
+  },
+  {
+    "id": "R-022",
+    "title": "Low liability cap",
+    "category": "Liability",
+    "severity": "high",
+    "description": "The liability cap is very low relative to the contract value.",
+    "patterns": [
+      "(?:liability|damages).{0,40}(?:limited\\s+to|capped\\s+at|shall\\s+not\\s+exceed).{0,30}(?:10|5|3|1)\\s*%",
+      "(?:10|5|3|1)\\s*%.{0,30}(?:liability|damages)\\s+(?:cap|limit)"
+    ],
+    "absence_patterns": [],
+    "suggestion": "Raise the cap to at least the fees paid or 100% of the contract value, with separate data/IP super-caps.",
+    "negotiation": "Tie the cap to the fees paid over 12 months and add super-caps for data and IP.",
+    "fallback": "At minimum, raise the cap to 50% of contract value and exclude indirect losses.",
+    "legal_basis": "General commercial contract practice; not legal advice.",
+    "tags": ["Liability", "Cap"],
+    "contract_types": ["*"]
+  }
+]

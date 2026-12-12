@@ -85,6 +85,7 @@
 - **异步审查 + SSE**：上传后立即返回 `job_id`，后台线程执行审查；前端通过 SSE 接收真实的 `segmenting / rules / llm / saving / completed` 阶段，断线自动回退轮询，不阻塞其他用户。
 - **跨合同先例检索**：条款向量索引 + 余弦相似度；本地用确定性哈希向量 + SQLite JSON，生产用 pgvector `vector(dim)` 与 `<=>` 近邻查询；回答“我们以前签过类似条款吗、当时风险如何”。
 - **评估看板**：`/app/evaluation` 实时运行 22 条合成回归集，展示 precision / recall / F1 / grounding、Wilson 95% 置信区间、分规则 TP/FP/FN、失败归因；看板明确标注“不是真实合同准确率”。
+- **英文合同支持**：自动检测中英文，英文走 `rules_en.json` 的 22 条规则、英文条款切分、英文风险说明 / 报告 / 问答；前端显示 `EN` 标识（界面文案当前仍以中文为主）。
 - **规则评估集**：`backend/evaluation/` 提供 22 条人工标注样本，自动计算 precision / recall / F1 / grounding coverage；报告见 [docs/10-技术评估.md](docs/10-技术评估.md)。
 
 ### 设计语言
@@ -106,6 +107,10 @@
 ### 评估看板：规则回归指标
 
 ![评估看板](assets/screenshots/14-evaluation.png)
+
+### 英文合同：独立英文规则包
+
+![英文合同](assets/screenshots/15-english-contract.png)
 
 ---
 
@@ -338,7 +343,7 @@ ContractGuard/
 ├── codearts/                       # Agent 指令 + 3 个 Skills
 ├── deploy/                         # K8s、CodeArts Pipeline
 ├── docs/                           # 产品 / 架构 / 部署 / 演示 / 商业 / 答辩
-├── assets/screenshots/             # 14 张产品截图（含先例库、评估看板、移动端）
+├── assets/screenshots/             # 15 张产品截图（含英文合同、先例库、评估看板、移动端）
 ├── docker-compose.yml
 └── README.md
 ```
@@ -350,7 +355,7 @@ ContractGuard/
 ```bash
 cd backend
 .venv/Scripts/python -m pytest -q
-# 18 passed
+# 21 passed
 
 cd frontend
 npm run build
