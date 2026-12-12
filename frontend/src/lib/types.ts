@@ -133,7 +133,7 @@ export interface PlaybookConfig {
   require_ip_ownership: boolean;
   preferred_jurisdiction: string;
   blocked_clauses: string[];
-  custom_rules: { name: string; description: string; severity: Severity }[];
+  custom_rules: { name: string; description: string; pattern?: string; severity: Severity }[];
 }
 
 export interface Playbook {

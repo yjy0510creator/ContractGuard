@@ -37,9 +37,15 @@ export function PlaybookPage() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState("");
   const [showBlocked, setShowBlocked] = useState(false);
-  const [newRule, setNewRule] = useState<{ name: string; description: string; severity: Severity }>({
+  const [newRule, setNewRule] = useState<{
+    name: string;
+    description: string;
+    pattern: string;
+    severity: Severity;
+  }>({
     name: "",
     description: "",
+    pattern: "",
     severity: "medium",
   });
 
@@ -343,6 +349,9 @@ export function PlaybookPage() {
                   <div className="min-w-0 flex-1">
                     <div className="text-[10px] font-medium">{rule.name}</div>
                     <div className="truncate text-[9px] text-slate">{rule.description}</div>
+                    <div className="mt-0.5 truncate font-mono text-[7.5px] text-seal/80">
+                      pattern: {rule.pattern || "未配置"}
+                    </div>
                   </div>
                   <button
                     onClick={() =>
@@ -360,39 +369,49 @@ export function PlaybookPage() {
                 <div className="px-3 py-5 text-center text-[9.5px] text-slate">暂无自定义规则</div>
               )}
 
-              <div className="grid gap-2 border-t border-line bg-paper/50 p-3 sm:grid-cols-[1fr_1.3fr_80px_auto]">
-                <input
-                  value={newRule.name}
-                  onChange={(event) => setNewRule({ ...newRule, name: event.target.value })}
-                  placeholder="规则名称"
-                  className="input !py-2 text-[9.5px]"
-                />
-                <input
-                  value={newRule.description}
-                  onChange={(event) => setNewRule({ ...newRule, description: event.target.value })}
-                  placeholder="检查要求，例如：不得约定数据出境"
-                  className="input !py-2 text-[9.5px]"
-                />
-                <select
-                  value={newRule.severity}
-                  onChange={(event) => setNewRule({ ...newRule, severity: event.target.value as Severity })}
-                  className="select !py-2 text-[9.5px]"
-                >
-                  <option value="high">高</option>
-                  <option value="medium">中</option>
-                  <option value="low">低</option>
-                </select>
-                <button
-                  onClick={() => {
-                    if (!newRule.name.trim() || !newRule.description.trim()) return;
-                    patch({ custom_rules: [...customRules, { ...newRule }] });
-                    setNewRule({ name: "", description: "", severity: "medium" });
-                  }}
-                  className="inline-flex items-center justify-center gap-1 bg-ink px-3 py-2 text-[9.5px] font-medium text-paper transition hover:bg-ink-2"
-                >
-                  <Plus size={10} />
-                  添加
-                </button>
+              <div className="grid gap-2 border-t border-line bg-paper/50 p-3">
+                <div className="grid gap-2 sm:grid-cols-[1fr_1.3fr]">
+                  <input
+                    value={newRule.name}
+                    onChange={(event) => setNewRule({ ...newRule, name: event.target.value })}
+                    placeholder="规则名称"
+                    className="input !py-2 text-[9.5px]"
+                  />
+                  <input
+                    value={newRule.description}
+                    onChange={(event) => setNewRule({ ...newRule, description: event.target.value })}
+                    placeholder="检查要求，例如：不得约定数据出境"
+                    className="input !py-2 text-[9.5px]"
+                  />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-[1fr_80px_auto]">
+                  <input
+                    value={newRule.pattern}
+                    onChange={(event) => setNewRule({ ...newRule, pattern: event.target.value })}
+                    placeholder="匹配正则，例如：境外|出境|跨境传输"
+                    className="input !py-2 font-mono text-[9px]"
+                  />
+                  <select
+                    value={newRule.severity}
+                    onChange={(event) => setNewRule({ ...newRule, severity: event.target.value as Severity })}
+                    className="select !py-2 text-[9.5px]"
+                  >
+                    <option value="high">高</option>
+                    <option value="medium">中</option>
+                    <option value="low">低</option>
+                  </select>
+                  <button
+                    onClick={() => {
+                      if (!newRule.name.trim() || !newRule.description.trim() || !newRule.pattern.trim()) return;
+                      patch({ custom_rules: [...customRules, { ...newRule }] });
+                      setNewRule({ name: "", description: "", pattern: "", severity: "medium" });
+                    }}
+                    className="inline-flex items-center justify-center gap-1 bg-ink px-3 py-2 text-[9.5px] font-medium text-paper transition hover:bg-ink-2"
+                  >
+                    <Plus size={10} />
+                    添加
+                  </button>
+                </div>
               </div>
             </div>
           </section>

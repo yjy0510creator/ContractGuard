@@ -83,6 +83,7 @@ def seed_database(db: Session) -> bool:
                 {
                     "name": "数据出境限制",
                     "description": "未经书面同意，不得将客户数据传输至境外",
+                    "pattern": "境外|出境|跨境传输",
                     "severity": "high",
                 }
             ],

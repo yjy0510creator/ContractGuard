@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from ..models import AnalysisRun, AuditLog, Clause, Contract, Finding, Playbook
 from .grounding import grounding_score
 from .llm import get_llm
+from .playbook_engine import apply_playbook
 from .rules import SEVERITY_ORDER, compute_risk, risk_label, scan_rules
 from .segmenter import guess_contract_type, split_clauses
 
@@ -50,6 +51,7 @@ def analyze_contract(
     config = _playbook_config(playbook)
     disabled = list(config.get("blocked_clauses", []))
     hits = scan_rules(text, segment.clauses, contract.contract_type, disabled)
+    hits, playbook_adjustments = apply_playbook(text, segment.clauses, hits, config)
     score, level, level_label = compute_risk(hits, config.get("risk_appetite", "balanced"))
 
     llm = llm_override or get_llm()
@@ -132,6 +134,13 @@ def analyze_contract(
         "detected_title": segment.title,
         "risk_label": level_label,
         "rule_hits": len(hits),
+        "playbook_adjustments": playbook_adjustments,
+        "playbook": {
+            "risk_appetite": config.get("risk_appetite", "balanced"),
+            "max_payment_days": config.get("max_payment_days", 60),
+            "liability_cap_multiple": config.get("liability_cap_multiple", 1.0),
+            "preferred_jurisdiction": config.get("preferred_jurisdiction", ""),
+        },
     }
 
     run = AnalysisRun(

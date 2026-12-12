@@ -383,6 +383,17 @@ export function ContractDetailPage() {
     medium: "bg-ochre",
     low: "bg-moss",
   }[contract.risk_level];
+  const playbookMeta = contract.meta?.playbook as
+    | {
+        risk_appetite?: string;
+        max_payment_days?: number;
+        liability_cap_multiple?: number;
+        preferred_jurisdiction?: string;
+      }
+    | undefined;
+  const playbookAdjustments = contract.meta?.playbook_adjustments as
+    | { rule_id: string; action: string; reason: string }[]
+    | undefined;
 
   return (
     <div className="space-y-6">
@@ -480,6 +491,16 @@ export function ContractDetailPage() {
           <div className="mt-0.5 font-mono text-[8px] uppercase tracking-wider text-slate">
             {contract.model}
           </div>
+          {playbookMeta && (
+            <div className="mt-2 font-mono text-[7.5px] uppercase leading-4 tracking-wider text-slate">
+              Playbook · {playbookMeta.risk_appetite ?? "balanced"} / ≤
+              {playbookMeta.max_payment_days ?? 60}d /{" "}
+              {(playbookMeta.liability_cap_multiple ?? 1).toFixed(1)}×
+              {playbookAdjustments && playbookAdjustments.length > 0 && (
+                <span className="ml-1 text-ochre">· {playbookAdjustments.length} adjust</span>
+              )}
+            </div>
+          )}
           <button
             onClick={() => setTab("negotiation")}
             className="mt-3 inline-flex items-center gap-1 text-[10px] font-medium text-seal hover:underline"
