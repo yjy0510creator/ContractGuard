@@ -21,6 +21,7 @@ import type {
   ContractListItem,
   Finding,
   Severity,
+  SimilarClause,
 } from "../lib/types";
 import { RichText } from "../components/RichText";
 import {
@@ -157,6 +158,8 @@ export function ContractDetailPage() {
   const [sending, setSending] = useState(false);
   const [compare, setCompare] = useState<CompareResult | null>(null);
   const [compareLoading, setCompareLoading] = useState(false);
+  const [similar, setSimilar] = useState<SimilarClause[]>([]);
+  const [similarLoading, setSimilarLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const load = () => {
@@ -306,6 +309,29 @@ export function ContractDetailPage() {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, sending]);
+
+  useEffect(() => {
+    if (!selected?.clause_id) {
+      setSimilar([]);
+      return;
+    }
+    let active = true;
+    setSimilarLoading(true);
+    api
+      .similarClauses(contractId, selected.clause_id, 4)
+      .then((items) => {
+        if (active) setSimilar(items);
+      })
+      .catch(() => {
+        if (active) setSimilar([]);
+      })
+      .finally(() => {
+        if (active) setSimilarLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [contractId, selected?.clause_id]);
 
   const loadCompare = async (baseline: number) => {
     setCompareLoading(true);
@@ -660,6 +686,9 @@ export function ContractDetailPage() {
                     >
                       证据校验 {Math.round((selected.grounding_score ?? 0) * 100)}%
                     </span>
+                    {similar.length > 0 && (
+                      <span className="text-ochre">· {similar.length} 先例</span>
+                    )}
                   </div>
                 </div>
 
@@ -702,6 +731,55 @@ export function ContractDetailPage() {
                     <p className="mt-1.5 font-display text-[10.5px] leading-5 text-ink/70">
                       {selected.suggestion}
                     </p>
+                  </section>
+
+                  <section>
+                    <div className="flex items-center justify-between">
+                      <div className="rule-label">相似条款 / 先例</div>
+                      <span className="font-mono text-[7px] uppercase tracking-wider text-slate">
+                        {similarLoading ? "searching" : `${similar.length} found`}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 space-y-1.5">
+                      {similar.map((item) => (
+                        <Link
+                          key={`${item.contract_id}-${item.clause_id}`}
+                          to={`/app/contracts/${item.contract_id}`}
+                          className="block border border-line bg-paper/50 p-2 transition hover:border-ink/30 hover:bg-paper"
+                        >
+                          <div className="flex items-center gap-2 font-mono text-[7px] uppercase tracking-wider text-slate">
+                            <span className="text-seal">
+                              {Math.round(item.similarity * 100)}% match
+                            </span>
+                            <span className="truncate">{item.contract_title}</span>
+                            <span
+                              className={
+                                item.risk_level === "critical"
+                                  ? "ml-auto text-seal"
+                                  : item.risk_level === "high"
+                                    ? "ml-auto text-amber"
+                                    : item.risk_level === "medium"
+                                      ? "ml-auto text-ochre"
+                                      : "ml-auto text-moss"
+                              }
+                            >
+                              {item.risk_score}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-[9px] font-medium">
+                            第 {item.clause_index} 条 · {item.heading}
+                          </div>
+                          <div className="mt-0.5 line-clamp-2 font-display text-[9px] leading-4 text-ink/60">
+                            {item.text}
+                          </div>
+                        </Link>
+                      ))}
+                      {!similarLoading && similar.length === 0 && (
+                        <div className="border border-dashed border-line px-2 py-2 text-[8.5px] text-slate">
+                          暂无跨合同先例
+                        </div>
+                      )}
+                    </div>
                   </section>
 
                   <div className="grid gap-3">

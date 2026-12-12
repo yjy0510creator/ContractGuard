@@ -8,6 +8,7 @@ import type {
   Playbook,
   PlaybookConfig,
   Rule,
+  SimilarClause,
   User,
 } from "./types";
 
@@ -159,6 +160,10 @@ export const api = {
     return request<ContractListItem[]>(`/contracts${suffix}`);
   },
   contract: (id: number) => request<ContractDetail>(`/contracts/${id}`),
+  similarClauses: (contractId: number, clauseId: number, limit = 5) =>
+    request<SimilarClause[]>(
+      `/contracts/${contractId}/similar?clause_id=${clauseId}&limit=${limit}`,
+    ),
   samples: () =>
     request<
       {

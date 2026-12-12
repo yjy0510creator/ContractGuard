@@ -6,14 +6,17 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import func, select, text
 
 from . import __version__
 from .config import settings
 from .database import Base, SessionLocal, engine
+from .models import ClauseVector, Contract
 from .routers import auth, contracts, dashboard, playbook, rules
 from .schemas import HealthOut
 from .seed import seed_database
 from .services.cache import cache
+from .services.vector_store import index_contract
 
 logger = logging.getLogger("contractguard")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -23,9 +26,27 @@ FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "di
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if engine.dialect.name == "postgresql":
+        with engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         seeded = seed_database(db)
+        # 兼容升级：已有合同没有向量时自动补索引，失败不影响启动。
+        if not seeded:
+            for contract in db.scalars(
+                select(Contract).where(Contract.status == "completed")
+            ).all():
+                count = db.scalar(
+                    select(func.count())
+                    .select_from(ClauseVector)
+                    .where(ClauseVector.contract_id == contract.id)
+                )
+                if not count:
+                    try:
+                        index_contract(db, contract)
+                    except Exception:  # noqa: BLE001
+                        logger.exception("vector backfill failed for %s", contract.id)
     logger.info("ContractGuard started (seeded=%s, llm=%s)", seeded, settings.llm_provider)
     yield
 

@@ -1,10 +1,51 @@
+import json
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.types import TypeDecorator
 
+from .config import settings
 from .database import Base
+
+try:
+    from pgvector.sqlalchemy import Vector
+except ImportError:  # pragma: no cover
+    Vector = None  # type: ignore[assignment]
+
+
+class EmbeddingType(TypeDecorator):
+    """SQLite 用 JSON 文本，PostgreSQL 用 pgvector 的 vector(dim)。"""
+
+    impl = Text
+    cache_ok = True
+
+    def __init__(self, dim: int):
+        super().__init__()
+        self.dim = dim
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql" and Vector is not None:
+            return dialect.type_descriptor(Vector(self.dim))
+        return dialect.type_descriptor(Text())
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        if dialect.name == "postgresql" and Vector is not None:
+            return value
+        return json.dumps([float(item) for item in value])
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return None
+        if isinstance(value, list):
+            return value
+        try:
+            return json.loads(value)
+        except (TypeError, ValueError):
+            return []
 
 
 def utcnow() -> datetime:
@@ -84,6 +125,21 @@ class Clause(Base):
     @property
     def raw(self) -> str:
         return f"{self.heading}\n{self.text}" if self.heading else self.text
+
+
+class ClauseVector(Base):
+    __tablename__ = "clause_vectors"
+    __table_args__ = (UniqueConstraint("clause_id", "model", name="uq_clause_vector_model"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    contract_id: Mapped[int] = mapped_column(ForeignKey("contracts.id"), index=True)
+    clause_id: Mapped[int] = mapped_column(ForeignKey("clauses.id"), index=True)
+    content_hash: Mapped[str] = mapped_column(String(64), default="")
+    model: Mapped[str] = mapped_column(String(80), default="mock")
+    dim: Mapped[int] = mapped_column(Integer, default=settings.embedding_dim)
+    embedding: Mapped[list[float]] = mapped_column(EmbeddingType(settings.embedding_dim))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Finding(Base):

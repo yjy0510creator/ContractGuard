@@ -40,6 +40,7 @@ from ..services.llm import get_llm
 from ..services.parser import ParseError, parse_document
 from ..services.segmenter import guess_contract_type, split_clauses
 from ..services.storage import save_upload
+from ..services.vector_store import search_similar
 
 router = APIRouter(prefix="/contracts", tags=["contracts"])
 
@@ -350,6 +351,27 @@ async def analysis_events(
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
         },
+    )
+
+
+@router.get("/{contract_id}/similar")
+def similar_clauses(
+    contract_id: int,
+    clause_id: int = Query(...),
+    limit: int = Query(default=5, ge=1, le=10),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[dict]:
+    contract = _owned(db, contract_id, current_user)
+    clause = db.get(Clause, clause_id)
+    if clause is None or clause.contract_id != contract.id:
+        raise HTTPException(status_code=404, detail="条款不存在")
+    return search_similar(
+        db,
+        user_id=current_user.id,
+        query=clause.raw,
+        exclude_contract_id=contract.id,
+        limit=limit,
     )
 
 

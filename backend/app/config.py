@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     llm_model: str = "deepseek-v3"
     llm_timeout: int = 60
 
+    # 向量检索：mock（本地确定性哈希向量）| maas（OpenAI 兼容 embeddings）
+    embedding_provider: str = "mock"
+    embedding_base_url: str = ""
+    embedding_api_key: str = ""
+    embedding_model: str = "bge-m3"
+    embedding_dim: int = 256
+
     demo_mode: bool = True
     allow_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080"
 

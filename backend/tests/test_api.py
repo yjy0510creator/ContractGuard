@@ -50,6 +50,13 @@ def test_dashboard_and_contracts() -> None:
         assert len(payload["findings"]) >= 5
         assert payload["summary"]
         assert payload["findings"][0]["grounding_score"] >= 0.55
+        similar = client.get(
+            f"/api/contracts/{target['id']}/similar",
+            headers=headers,
+            params={"clause_id": payload["findings"][0]["clause_id"], "limit": 3},
+        )
+        assert similar.status_code == 200
+        assert isinstance(similar.json(), list)
 
 
 def test_chat_and_report() -> None:

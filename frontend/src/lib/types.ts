@@ -145,6 +145,18 @@ export interface Playbook {
   updated_at: string;
 }
 
+export interface SimilarClause {
+  clause_id: number;
+  contract_id: number;
+  contract_title: string;
+  clause_index: number;
+  heading: string;
+  text: string;
+  risk_score: number;
+  risk_level: RiskLevel;
+  similarity: number;
+}
+
 export interface CompareResult {
   current: {
     id: number;

@@ -1,3 +1,4 @@
+import logging
 import time
 from datetime import datetime, timezone
 from typing import Any, Callable
@@ -10,6 +11,9 @@ from .llm import get_llm
 from .playbook_engine import apply_playbook
 from .rules import SEVERITY_ORDER, compute_risk, risk_label, scan_rules
 from .segmenter import guess_contract_type, split_clauses
+from .vector_store import index_contract
+
+logger = logging.getLogger("contractguard.analyzer")
 
 
 def _playbook_config(playbook: Playbook | None) -> dict[str, Any]:
@@ -179,6 +183,11 @@ def analyze_contract(
     )
     db.commit()
     db.refresh(contract)
+    try:
+        index_contract(db, contract)
+    except Exception:  # noqa: BLE001
+        # 向量索引失败不能影响主审查结果；记录日志，允许后续重建。
+        logger.exception("clause vector indexing failed for contract %s", contract.id)
     _notify(progress, "completed", 100, "审查完成")
     return contract
 
