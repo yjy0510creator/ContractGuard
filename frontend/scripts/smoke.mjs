@@ -13,13 +13,13 @@ page.on("pageerror", (error) => errors.push(String(error)));
 await page.goto(`${base}/`, { waitUntil: "networkidle" });
 await page.waitForSelector("text=让每一份合同");
 await page.goto(`${base}/app`, { waitUntil: "networkidle" });
-await page.waitForSelector("text=审查趋势");
+await page.waitForSelector("text=审查队列");
 await page.goto(`${base}/app/contracts`, { waitUntil: "networkidle" });
-await page.waitForSelector("text=快速体验");
+await page.waitForSelector("text=Sample files");
 await page.goto(`${base}/app/contracts/1`, { waitUntil: "networkidle" });
-await page.waitForSelector("text=风险清单");
+await page.waitForSelector("text=ANNOTATIONS");
 await page.goto(`${base}/app/rules`, { waitUntil: "networkidle" });
-await page.waitForSelector("text=风险规则库");
+await page.waitForSelector("text=风险规则");
 await page.goto(`${base}/app/playbook`, { waitUntil: "networkidle" });
 await page.waitForSelector("text=审查策略");
 

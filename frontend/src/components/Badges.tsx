@@ -65,23 +65,23 @@ export function RiskBadge({
 export function StatusBadge({ status }: { status: string }) {
   if (status === "completed") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[12px] text-moss">
-        <span className="h-1.5 w-1.5 rounded-full bg-moss" />
+      <span className="inline-flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-wider text-moss">
+        <span className="h-1.5 w-1.5 bg-moss" />
         已完成
       </span>
     );
   }
   if (status === "failed") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[12px] text-rust">
-        <span className="h-1.5 w-1.5 rounded-full bg-rust" />
+      <span className="inline-flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-wider text-seal">
+        <span className="h-1.5 w-1.5 bg-seal" />
         失败
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12px] text-amber">
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber" />
+    <span className="inline-flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-wider text-amber">
+      <span className="h-1.5 w-1.5 animate-pulse bg-amber" />
       审查中
     </span>
   );

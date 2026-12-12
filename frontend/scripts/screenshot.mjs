@@ -26,7 +26,7 @@ page.on("console", (message) => {
 page.on("pageerror", (error) => errors.push(String(error)));
 
 async function shot(name, options = {}) {
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(outDir, `${name}.png`), ...options });
   console.log("shot", name);
 }
@@ -36,23 +36,23 @@ await shot("01-landing", { fullPage: false });
 await shot("02-landing-full", { fullPage: true });
 
 await page.goto(`${base}/app`, { waitUntil: "networkidle" });
-await page.waitForSelector("text=审查趋势");
+await page.waitForSelector("text=审查队列");
 await shot("03-dashboard");
 
 await page.goto(`${base}/app/contracts`, { waitUntil: "networkidle" });
-await page.waitForSelector("text=快速体验");
+await page.waitForSelector("text=Sample files");
 await shot("04-contracts");
 
 await page.goto(`${base}/app/contracts/1`, { waitUntil: "networkidle" });
-await page.waitForSelector("text=风险清单");
+await page.waitForSelector("text=ANNOTATIONS");
 await shot("05-detail-risks");
 
-await page.getByRole("button", { name: /谈判建议/ }).first().click();
+await page.getByRole("button", { name: /^谈判/ }).first().click();
 await shot("06-detail-negotiation");
 
-await page.getByRole("button", { name: /合同问答/ }).first().click();
+await page.getByRole("button", { name: /^问答/ }).first().click();
 await page.getByRole("button", { name: "这份合同最大的风险是什么？" }).click();
-await page.waitForTimeout(1600);
+await page.waitForTimeout(1400);
 await page.evaluate(() => {
   const panel = document.getElementById("chat-panel");
   if (panel) {
@@ -65,12 +65,12 @@ await page.evaluate(() => {
 await shot("07-detail-chat");
 
 await page.goto(`${base}/app/contracts/4`, { waitUntil: "networkidle" });
-await page.getByRole("button", { name: /版本对比/ }).first().click();
-await page.waitForTimeout(1200);
+await page.getByRole("button", { name: /^版本/ }).first().click();
+await page.waitForTimeout(1000);
 await shot("08-detail-compare");
 
 await page.goto(`${base}/app/rules`, { waitUntil: "networkidle" });
-await page.waitForSelector("text=风险规则库");
+await page.waitForSelector("text=风险规则");
 await shot("09-rules");
 
 await page.goto(`${base}/app/playbook`, { waitUntil: "networkidle" });

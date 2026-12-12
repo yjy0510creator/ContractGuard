@@ -1,18 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import clsx from "clsx";
-import {
-  ArrowRight,
-  Check,
-  FileText,
-  Loader2,
-  ScanLine,
-  UploadCloud,
-  X,
-} from "lucide-react";
+import { ArrowRight, Check, FileText, Loader2, UploadCloud, X } from "lucide-react";
 import { api, ApiError } from "../lib/api";
-import { RiskBadge } from "./Badges";
-import type { RiskLevel } from "../lib/types";
 
 const contractTypes = ["服务合同", "采购合同", "开发合同", "保密协议", "劳动合同", "其他合同"];
 
@@ -113,7 +103,7 @@ export function UploadDialog({
       if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
       setStage(stages.length - 1);
       window.clearInterval(interval);
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      await new Promise((resolve) => setTimeout(resolve, 300));
       onClose();
       navigate(`/app/contracts/${contract.id}`);
     } catch (err) {
@@ -129,71 +119,78 @@ export function UploadDialog({
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-ink/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-ink/55 backdrop-blur-[2px]"
         onClick={submitting ? undefined : onClose}
       />
-      <div className="relative w-full max-w-3xl animate-fade-up overflow-hidden rounded-3xl border border-ink/10 bg-paper shadow-lift">
-        <div className="flex items-start justify-between border-b border-ink/10 px-6 py-5 sm:px-8">
+      <div className="relative w-full max-w-3xl animate-fade-up border border-ink bg-paper shadow-lift">
+        <div className="flex items-start justify-between border-b border-line px-5 py-5 sm:px-7">
           <div>
-            <div className="eyebrow">New Review</div>
-            <h2 className="mt-1 font-display text-[24px] font-semibold">审查一份新合同</h2>
-            <p className="mt-1 text-[12px] text-slate">
-              上传合同，90 秒内获得条款级风险清单、修订建议与谈判话术。
+            <div className="rule-label">New review / upload</div>
+            <h2 className="mt-1.5 font-display text-[26px] font-semibold tracking-[-0.02em]">
+              审查一份新合同
+            </h2>
+            <p className="mt-1 text-[10.5px] text-slate">
+              上传合同，获得条款级风险清单、修订建议与谈判话术。
             </p>
           </div>
           <button
             onClick={onClose}
             disabled={submitting}
-            className="rounded-full p-2 text-slate transition hover:bg-ink/5 hover:text-ink disabled:opacity-30"
+            className="p-1.5 text-slate transition hover:text-seal disabled:opacity-30"
           >
-            <X size={18} />
+            <X size={17} />
           </button>
         </div>
 
         {submitting ? (
-          <div className="px-6 py-12 sm:px-8">
+          <div className="px-5 py-12 sm:px-8">
             <div className="mx-auto flex max-w-md flex-col items-center text-center">
-              <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-gold/30 bg-gold/10">
-                <ScanLine size={30} className="text-gold" />
-                <div className="absolute inset-x-2 top-0 h-px animate-scan bg-gold/70 shadow-[0_0_12px_2px_rgba(198,161,91,0.5)]" />
+              <div className="relative flex h-16 w-16 items-center justify-center border border-seal">
+                <span className="font-display text-[28px] font-semibold text-seal">契</span>
+                <span className="absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-seal" />
               </div>
-              <h3 className="mt-6 font-display text-xl font-semibold">正在逐条审查</h3>
-              <p className="mt-1 text-[12px] text-slate">
-                规则引擎与法律大模型并行工作，请稍候…
+              <div className="mt-6 font-mono text-[8px] uppercase tracking-[0.2em] text-seal">
+                Reviewing / please wait
+              </div>
+              <h3 className="mt-1.5 font-display text-[22px] font-semibold">正在逐条审查</h3>
+              <p className="mt-1 text-[10.5px] text-slate">
+                规则引擎与法律大模型并行工作，通常不到 90 秒。
               </p>
 
-              <div className="mt-7 w-full space-y-2.5 text-left">
+              <div className="mt-7 w-full border border-line">
                 {stages.map((item, index) => (
                   <div
                     key={item}
                     className={clsx(
-                      "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[12px] transition",
+                      "flex items-center gap-3 border-b border-line/70 px-3.5 py-2.5 text-left text-[10.5px] last:border-b-0",
                       index < stage
-                        ? "border-moss/20 bg-moss/[0.05] text-moss"
+                        ? "bg-moss/[0.04] text-moss"
                         : index === stage
-                          ? "border-gold/30 bg-gold/[0.07] text-ink"
-                          : "border-ink/10 bg-white/40 text-slate/60",
+                          ? "bg-seal/[0.04] text-ink"
+                          : "text-slate/50",
                     )}
                   >
-                    <span className="flex h-5 w-5 items-center justify-center">
+                    <span className="flex h-4 w-4 items-center justify-center">
                       {index < stage ? (
-                        <Check size={14} />
+                        <Check size={12} />
                       ) : index === stage ? (
-                        <Loader2 size={14} className="animate-spin" />
+                        <Loader2 size={12} className="animate-spin" />
                       ) : (
-                        <span className="text-[10px]">{index + 1}</span>
+                        <span className="font-mono text-[8px]">0{index + 1}</span>
                       )}
                     </span>
-                    {item}
-                    {index < stage && <span className="ml-auto text-[10px]">完成</span>}
+                    <span className="flex-1">{item}</span>
+                    {index < stage && (
+                      <span className="font-mono text-[7.5px] uppercase tracking-wider">done</span>
+                    )}
                   </div>
                 ))}
               </div>
             </div>
           </div>
         ) : (
-          <div className="grid gap-0 sm:grid-cols-[1.15fr_0.85fr]">
-            <div className="border-b border-ink/10 p-6 sm:border-b-0 sm:border-r sm:p-8">
+          <div className="grid sm:grid-cols-[1.1fr_0.9fr]">
+            <div className="border-b border-line p-5 sm:border-b-0 sm:border-r sm:p-7">
               <div
                 onDragOver={(event) => {
                   event.preventDefault();
@@ -207,10 +204,10 @@ export function UploadDialog({
                 }}
                 onClick={() => inputRef.current?.click()}
                 className={clsx(
-                  "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition",
+                  "flex cursor-pointer flex-col items-center justify-center border border-dashed px-5 py-9 text-center transition",
                   dragging
-                    ? "border-gold bg-gold/[0.08]"
-                    : "border-ink/15 bg-white/40 hover:border-gold/60 hover:bg-gold/[0.03]",
+                    ? "border-seal bg-seal/[0.05]"
+                    : "border-ink/20 bg-paper-3 hover:border-seal/60 hover:bg-seal/[0.025]",
                 )}
               >
                 <input
@@ -222,40 +219,39 @@ export function UploadDialog({
                 />
                 {file ? (
                   <>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-paper">
-                      <FileText size={22} />
+                    <div className="flex h-11 w-11 items-center justify-center border border-ink bg-ink text-paper">
+                      <FileText size={19} />
                     </div>
-                    <div className="mt-3 max-w-full truncate text-[13px] font-medium">
+                    <div className="mt-3 max-w-full truncate text-[11.5px] font-medium">
                       {file.name}
                     </div>
-                    <div className="mt-1 text-[11px] text-slate">
+                    <div className="mt-1 font-mono text-[8px] uppercase tracking-wider text-slate">
                       {(file.size / 1024).toFixed(0)} KB · 点击重新选择
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold/15 text-[#8A6A2F]">
-                      <UploadCloud size={22} />
+                    <div className="flex h-11 w-11 items-center justify-center border border-seal text-seal">
+                      <UploadCloud size={19} />
                     </div>
-                    <div className="mt-3 text-[13px] font-medium">
+                    <div className="mt-3 text-[11.5px] font-medium">
                       拖拽合同到这里，或点击选择
                     </div>
-                    <div className="mt-1 text-[11px] text-slate">
-                      支持 PDF / DOCX / TXT，最大 20MB
+                    <div className="mt-1 font-mono text-[8px] uppercase tracking-wider text-slate">
+                      PDF / DOCX / TXT · max 20MB
                     </div>
                   </>
                 )}
               </div>
 
-              <div className="mt-4 flex items-start gap-2 rounded-xl bg-ink/[0.03] px-3 py-2.5 text-[11px] leading-5 text-slate">
-                <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+              <div className="mt-3 border-l-2 border-seal pl-3 text-[9px] leading-4 text-slate">
                 文件仅用于本次审查，不用于模型训练；演示环境使用本地加密存储。
               </div>
 
               {samples.length > 0 && (
-                <div className="mt-6">
-                  <div className="eyebrow">没有现成合同？</div>
-                  <div className="mt-2 space-y-2">
+                <div className="mt-5">
+                  <div className="rule-label">No file? Try a sample</div>
+                  <div className="mt-2 divide-y divide-line/60 border-y border-line">
                     {samples.slice(0, 3).map((sample) => (
                       <button
                         key={sample.key}
@@ -263,17 +259,11 @@ export function UploadDialog({
                           onClose();
                           navigate(`/app/contracts/${sample.contract_id}`);
                         }}
-                        className="flex w-full items-center gap-2.5 rounded-xl border border-ink/10 bg-white/50 px-3 py-2.5 text-left transition hover:border-gold/40 hover:bg-gold/[0.04]"
+                        className="flex w-full items-center gap-2.5 py-2.5 text-left transition hover:text-seal"
                       >
-                        <FileText size={15} className="shrink-0 text-slate" />
-                        <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
-                          {sample.title}
-                        </span>
-                        <RiskBadge
-                          level={sample.risk_level as RiskLevel}
-                          score={sample.risk_score}
-                          className="shrink-0 scale-90"
-                        />
+                        <FileText size={12} className="shrink-0 text-slate" />
+                        <span className="min-w-0 flex-1 truncate text-[10px]">{sample.title}</span>
+                        <span className="font-mono text-[9px] text-seal">{sample.risk_score}</span>
                       </button>
                     ))}
                   </div>
@@ -281,38 +271,38 @@ export function UploadDialog({
               )}
             </div>
 
-            <div className="p-6 sm:p-8">
+            <div className="p-5 sm:p-7">
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium text-slate">
+                  <label className="mb-1.5 block font-mono text-[8px] uppercase tracking-wider text-slate">
                     合同名称
                   </label>
                   <input
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
                     placeholder="例如：恒泰 SaaS 服务采购合同"
-                    className="w-full rounded-xl border border-ink/15 bg-white/60 px-3 py-2.5 text-[13px] outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
+                    className="input"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium text-slate">
+                  <label className="mb-1.5 block font-mono text-[8px] uppercase tracking-wider text-slate">
                     相对方
                   </label>
                   <input
                     value={counterparty}
                     onChange={(event) => setCounterparty(event.target.value)}
                     placeholder="对方公司名称"
-                    className="w-full rounded-xl border border-ink/15 bg-white/60 px-3 py-2.5 text-[13px] outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
+                    className="input"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium text-slate">
+                  <label className="mb-1.5 block font-mono text-[8px] uppercase tracking-wider text-slate">
                     合同类型
                   </label>
                   <select
                     value={contractType}
                     onChange={(event) => setContractType(event.target.value)}
-                    className="w-full rounded-xl border border-ink/15 bg-white/60 px-3 py-2.5 text-[13px] outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
+                    className="select"
                   >
                     {contractTypes.map((item) => (
                       <option key={item}>{item}</option>
@@ -322,23 +312,17 @@ export function UploadDialog({
               </div>
 
               {error && (
-                <div className="mt-4 rounded-xl border border-rust/20 bg-rust/[0.06] px-3 py-2 text-[11px] text-rust">
+                <div className="mt-4 border border-seal/30 bg-seal/[0.04] px-3 py-2 text-[9.5px] text-seal">
                   {error}
                 </div>
               )}
 
-              <button
-                onClick={submit}
-                className="btn-primary mt-6 w-full"
-                disabled={!file}
-              >
+              <button onClick={submit} className="btn-seal mt-6 w-full" disabled={!file}>
                 开始审查
-                <ArrowRight size={15} />
+                <ArrowRight size={13} />
               </button>
-              <p className="mt-3 text-center text-[10px] leading-4 text-slate">
-                提交即表示同意《数据使用说明》
-                <br />
-                审查结果不构成正式法律意见
+              <p className="mt-3 text-center font-mono text-[7.5px] uppercase tracking-wider text-slate">
+                Not legal advice / human review recommended
               </p>
             </div>
           </div>

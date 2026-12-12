@@ -1,41 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  AlertTriangle,
-  ArrowRight,
-  ArrowUpRight,
-  Clock3,
-  FilePlus2,
-  Files,
-  ShieldAlert,
-  Sparkles,
-} from "lucide-react";
-import {
-  Bar,
-  CartesianGrid,
-  Cell,
-  ComposedChart,
-  Line,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { ArrowRight, ArrowUpRight, FilePlus2 } from "lucide-react";
 import { api } from "../lib/api";
 import type { DashboardSummary, RiskLevel } from "../lib/types";
 import { useSession } from "../lib/session";
-import { RiskBadge, StatusBadge } from "../components/Badges";
-import { StatCard } from "../components/StatCard";
+import { StatusBadge } from "../components/Badges";
 import { UploadDialog } from "../components/UploadDialog";
 import { formatDate, riskLabels } from "../lib/format";
 
-const riskColors: Record<RiskLevel, string> = {
-  critical: "#B6472F",
-  high: "#C77D24",
-  medium: "#C6A15B",
-  low: "#2F7D5D",
+const riskColor: Record<RiskLevel, string> = {
+  critical: "bg-seal",
+  high: "bg-amber",
+  medium: "bg-ochre",
+  low: "bg-moss",
+};
+
+const riskText: Record<RiskLevel, string> = {
+  critical: "text-seal",
+  high: "text-amber",
+  medium: "text-ochre",
+  low: "text-moss",
 };
 
 function greeting(): string {
@@ -53,362 +37,297 @@ export function Dashboard() {
   const [error, setError] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  const load = () => {
-    setError("");
+  useEffect(() => {
     api
       .dashboard()
       .then(setData)
       .catch((err) => setError(err instanceof Error ? err.message : "加载失败"));
-  };
-
-  useEffect(() => {
-    load();
   }, []);
 
   if (!data) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-64 animate-pulse rounded-lg bg-ink/[0.06]" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((item) => (
-            <div key={item} className="h-28 animate-pulse rounded-2xl bg-ink/[0.05]" />
-          ))}
-        </div>
-        <div className="h-80 animate-pulse rounded-2xl bg-ink/[0.05]" />
-        {error && <div className="text-[12px] text-rust">{error}</div>}
+        <div className="h-10 w-56 animate-pulse bg-ink/[0.06]" />
+        <div className="h-24 animate-pulse border border-line bg-ink/[0.03]" />
+        <div className="h-80 animate-pulse border border-line bg-ink/[0.03]" />
+        {error && <div className="text-[11px] text-seal">{error}</div>}
       </div>
     );
   }
 
-  const pieData = (Object.keys(data.risk_distribution) as RiskLevel[])
-    .map((key) => ({
-      key,
-      name: riskLabels[key],
-      value: data.risk_distribution[key],
-    }))
-    .filter((item) => item.value > 0);
-
-  const today = new Intl.DateTimeFormat("zh-CN", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "long",
-  }).format(new Date());
+  const totalRisk = Object.values(data.risk_distribution).reduce((sum, value) => sum + value, 0);
+  const now = new Date();
+  const date = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(
+    now.getDate(),
+  ).padStart(2, "0")}`;
+  const maxTrend = Math.max(1, ...data.trend.map((item) => item.count));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div className="space-y-7">
+      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <div className="eyebrow">Overview · 演示数据</div>
-          <h1 className="mt-2 font-display text-[28px] font-semibold tracking-tight sm:text-[32px]">
-            {greeting()}，{user.name.slice(0, 1)}总
+          <div className="rule-label">Review desk / {date}</div>
+          <h1 className="mt-2 font-display text-[32px] font-semibold tracking-[-0.03em] sm:text-[38px]">
+            审查台
           </h1>
-          <p className="mt-1.5 text-[12px] text-slate">
-            {today} · 你的合同审查工作台已就绪。
+          <p className="mt-1.5 text-[11.5px] text-slate">
+            {greeting()}，{user.name.slice(0, 1)}总。今天先处理 {data.high_risk_count} 份高风险合同。
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Link to="/app/contracts" className="btn-ghost">
-            查看全部合同
+            全部合同
           </Link>
-          <button onClick={() => setUploadOpen(true)} className="btn-primary">
-            <FilePlus2 size={15} />
+          <button onClick={() => setUploadOpen(true)} className="btn-seal">
+            <FilePlus2 size={13} />
             审查新合同
           </button>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="合同总数"
-          value={data.total_contracts}
-          suffix="份"
-          hint={`已完成 ${data.completed_contracts} 份`}
-          icon={Files}
-        />
-        <StatCard
-          label="平均风险分"
-          value={data.avg_risk_score}
-          suffix="/ 100"
-          hint="分数越低，风险越高"
-          icon={ShieldAlert}
-          tone="gold"
-        />
-        <StatCard
-          label="高风险合同"
-          value={data.high_risk_count}
-          suffix="份"
-          hint={`${data.critical_findings} 项极高风险待处理`}
-          icon={AlertTriangle}
-          tone="rust"
-        />
-        <StatCard
-          label="预计节省法务工时"
-          value={data.estimated_hours_saved}
-          suffix="小时"
-          hint={`平均审查 ${data.avg_analysis_seconds < 1 ? "<1" : data.avg_analysis_seconds}s / 份`}
-          icon={Clock3}
-          tone="moss"
-        />
-      </div>
-
-      <div className="grid gap-5 xl:grid-cols-[1.55fr_0.95fr]">
-        <div className="space-y-5">
-          <div className="card p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-[15px] font-semibold">审查趋势</h2>
-                <p className="mt-1 text-[11px] text-slate">
-                  近 7 天审查量与平均风险分（分数越高越安全）
-                </p>
-              </div>
-              <div className="flex items-center gap-4 text-[10px] text-slate">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-ink/80" />
-                  审查量
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-gold" />
-                  平均分
-                </span>
-              </div>
+      {/* Ledger strip */}
+      <section className="grid grid-cols-2 border-y border-line lg:grid-cols-4">
+        {[
+          ["合同总数", data.total_contracts, "份", `已完成 ${data.completed_contracts} 份`],
+          ["平均风险分", data.avg_risk_score, "/ 100", "分数越低，风险越高"],
+          ["高风险合同", data.high_risk_count, "份", `${data.critical_findings} 项极高风险`],
+          [
+            "预计节省工时",
+            data.estimated_hours_saved,
+            "小时",
+            `平均审查 ${data.avg_analysis_seconds < 1 ? "<1" : data.avg_analysis_seconds}s`,
+          ],
+        ].map(([label, value, unit, note], index) => (
+          <div
+            key={String(label)}
+            className={`px-0 py-4 lg:px-6 lg:py-5 ${
+              index > 0 ? "lg:border-l lg:border-line" : ""
+            } ${index % 2 === 1 ? "border-l border-line pl-4 lg:pl-6" : ""}`}
+          >
+            <div className="rule-label">{label}</div>
+            <div className="mt-1.5 flex items-baseline gap-1.5">
+              <span className="font-display text-[30px] font-semibold leading-none tracking-tight">
+                {value}
+              </span>
+              <span className="font-mono text-[9px] text-slate">{unit}</span>
             </div>
-
-            <div className="mt-5 h-[250px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={data.trend} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
-                  <CartesianGrid stroke="rgba(14,27,42,0.06)" vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "#68727E", fontSize: 10 }}
-                    dy={8}
-                  />
-                  <YAxis
-                    yAxisId="left"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "#68727E", fontSize: 10 }}
-                    allowDecimals={false}
-                  />
-                  <YAxis
-                    yAxisId="right"
-                    orientation="right"
-                    domain={[0, 100]}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "#68727E", fontSize: 10 }}
-                  />
-                  <Tooltip
-                    cursor={{ fill: "rgba(14,27,42,0.03)" }}
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: "1px solid rgba(14,27,42,0.1)",
-                      background: "#fffdf8",
-                      fontSize: 11,
-                      boxShadow: "0 12px 30px rgba(14,27,42,0.1)",
-                    }}
-                  />
-                  <Bar
-                    yAxisId="left"
-                    dataKey="count"
-                    name="审查量"
-                    fill="#0E1B2A"
-                    barSize={22}
-                    radius={[5, 5, 0, 0]}
-                  />
-                  <Line
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="avg_score"
-                    name="平均风险分"
-                    stroke="#C6A15B"
-                    strokeWidth={2.2}
-                    dot={{ r: 3.5, fill: "#C6A15B", strokeWidth: 0 }}
-                    connectNulls
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
+            <div className="mt-1.5 text-[9.5px] text-slate">{note}</div>
           </div>
+        ))}
+      </section>
 
-          <div className="card overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 sm:px-6">
+      <div className="grid gap-6 xl:grid-cols-[1.55fr_0.95fr]">
+        <div className="space-y-6">
+          {/* Queue */}
+          <section className="panel">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3.5 sm:px-5">
               <div>
-                <h2 className="text-[15px] font-semibold">最近审查</h2>
-                <p className="mt-1 text-[11px] text-slate">按创建时间排序</p>
+                <div className="text-[12px] font-semibold">审查队列</div>
+                <div className="mt-0.5 text-[9.5px] text-slate">按创建时间排序 / 点击进入审阅</div>
               </div>
               <Link
                 to="/app/contracts"
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8A6A2F] hover:underline"
+                className="inline-flex items-center gap-1 font-mono text-[8px] uppercase tracking-wider text-slate hover:text-ink"
               >
-                全部
-                <ArrowRight size={12} />
+                All files
+                <ArrowRight size={11} />
               </Link>
             </div>
-            <div className="divide-y divide-ink/[0.06] border-t border-ink/[0.06]">
-              {data.recent_contracts.map((contract) => (
+            <div className="divide-y divide-line/70">
+              {data.recent_contracts.map((contract, index) => (
                 <button
                   key={contract.id}
                   onClick={() => navigate(`/app/contracts/${contract.id}`)}
-                  className="group flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-gold/[0.035] sm:px-6"
+                  className="group grid w-full grid-cols-[24px_1fr_auto] items-center gap-3 px-4 py-3.5 text-left transition hover:bg-paper/60 sm:grid-cols-[24px_1fr_92px_96px_24px] sm:px-5"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink/[0.04] text-ink/50">
-                    <Files size={15} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-[12.5px] font-medium">{contract.title}</span>
-                      <span className="hidden shrink-0 rounded-full bg-ink/[0.05] px-1.5 py-0.5 text-[9px] text-slate sm:inline">
+                  <span className="font-mono text-[8px] text-slate/60">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[12px] font-medium">{contract.title}</span>
+                      <span className="hidden shrink-0 border border-line px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-slate sm:inline">
                         {contract.version_label}
                       </span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-2 text-[10px] text-slate">
+                    </span>
+                    <span className="mt-1 flex items-center gap-2 text-[9.5px] text-slate">
                       <span className="truncate">{contract.counterparty || "未填写相对方"}</span>
-                      <span className="h-2.5 w-px bg-ink/10" />
+                      <span className="h-2 w-px bg-line" />
                       <span>{formatDate(contract.created_at)}</span>
-                      <span className="h-2.5 w-px bg-ink/10" />
-                      <StatusBadge status={contract.status} />
-                    </div>
-                  </div>
-                  <div className="hidden w-24 sm:block">
-                    <div className="h-1.5 overflow-hidden rounded-full bg-ink/[0.07]">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${contract.risk_score}%`,
-                          background: riskColors[contract.risk_level],
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <RiskBadge
-                    level={contract.risk_level}
-                    score={contract.risk_score}
-                    className="shrink-0 scale-90"
-                  />
+                      <span className="hidden sm:inline">
+                        <StatusBadge status={contract.status} />
+                      </span>
+                    </span>
+                  </span>
+                  <span className="hidden items-center gap-2 sm:flex">
+                    <span className="font-mono text-[10px] tabular-nums text-slate">
+                      {contract.finding_count} 项
+                    </span>
+                  </span>
+                  <span className="hidden items-center justify-end gap-2 sm:flex">
+                    <span className={`font-display text-[19px] font-semibold ${riskText[contract.risk_level]}`}>
+                      {contract.risk_score}
+                    </span>
+                    <span className="h-7 w-px bg-line" />
+                    <span className={`h-1.5 w-1.5 ${riskColor[contract.risk_level]}`} />
+                  </span>
                   <ArrowUpRight
-                    size={14}
-                    className="shrink-0 text-ink/20 transition group-hover:text-ink/60"
+                    size={12}
+                    className="text-slate/30 transition group-hover:text-ink"
                   />
                 </button>
               ))}
             </div>
-          </div>
-        </div>
+          </section>
 
-        <div className="space-y-5">
-          <div className="card p-5 sm:p-6">
+          {/* Trend */}
+          <section className="panel p-4 sm:p-5">
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="text-[15px] font-semibold">风险分布</h2>
-                <p className="mt-1 text-[11px] text-slate">已完成审查的合同</p>
+                <div className="text-[12px] font-semibold">近 7 天审查量</div>
+                <div className="mt-0.5 text-[9.5px] text-slate">柱高为审查量，数字为平均风险分</div>
               </div>
-              <span className="text-[10px] text-slate">{data.completed_contracts} 份</span>
+              <div className="font-mono text-[8px] uppercase tracking-wider text-slate">
+                Last 7 days
+              </div>
             </div>
-            <div className="relative mt-2 h-[170px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={56}
-                    outerRadius={76}
-                    paddingAngle={3}
-                    stroke="none"
-                  >
-                    {pieData.map((entry) => (
-                      <Cell key={entry.key} fill={riskColors[entry.key]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 10,
-                      border: "1px solid rgba(14,27,42,0.1)",
-                      background: "#fffdf8",
-                      fontSize: 11,
+            <div className="mt-5 grid h-[150px] grid-cols-7 items-end gap-2 border-b border-line pb-0">
+              {data.trend.map((item) => (
+                <div key={item.date} className="flex h-full flex-col items-center justify-end gap-2">
+                  <span className="font-mono text-[8px] text-slate">
+                    {item.avg_score ?? "—"}
+                  </span>
+                  <div
+                    className={`w-full max-w-[42px] ${item.count > 0 ? "bg-ink" : "bg-line/50"}`}
+                    style={{
+                      height: `${Math.max(3, (item.count / maxTrend) * 82)}px`,
                     }}
                   />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <div className="font-display text-[30px] font-semibold leading-none">
-                  {data.completed_contracts}
                 </div>
-                <div className="mt-1 text-[9px] text-slate">合同</div>
-              </div>
+              ))}
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {pieData.map((entry) => (
-                <div key={entry.key} className="flex items-center gap-2 rounded-lg bg-ink/[0.025] px-2.5 py-2">
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ background: riskColors[entry.key] }}
-                  />
-                  <span className="text-[10.5px] text-slate">{entry.name}</span>
-                  <span className="ml-auto text-[11px] font-semibold tabular-nums">
-                    {entry.value}
+            <div className="mt-2 grid grid-cols-7 gap-2">
+              {data.trend.map((item) => (
+                <div key={item.date} className="text-center font-mono text-[8px] text-slate">
+                  {item.date}
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <aside className="space-y-6">
+          {/* Risk distribution */}
+          <section className="panel p-4 sm:p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-[12px] font-semibold">风险分布</div>
+                <div className="mt-0.5 text-[9.5px] text-slate">已完成审查的合同</div>
+              </div>
+              <span className="font-display text-[22px] font-semibold">{totalRisk}</span>
+            </div>
+
+            <div className="mt-4 flex h-2 w-full overflow-hidden">
+              {(Object.keys(data.risk_distribution) as RiskLevel[]).map((level) => (
+                <div
+                  key={level}
+                  className={riskColor[level]}
+                  style={{
+                    width: `${totalRisk ? (data.risk_distribution[level] / totalRisk) * 100 : 0}%`,
+                  }}
+                />
+              ))}
+            </div>
+
+            <div className="mt-4 space-y-2">
+              {(Object.keys(data.risk_distribution) as RiskLevel[]).map((level) => (
+                <div key={level} className="flex items-center gap-2 text-[10px]">
+                  <span className={`h-1.5 w-1.5 ${riskColor[level]}`} />
+                  <span className="text-slate">{riskLabels[level]}</span>
+                  <span className="ml-auto font-mono text-[10px] text-ink">
+                    {data.risk_distribution[level]}
                   </span>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
 
-          <div className="card p-5 sm:p-6">
+          {/* Categories */}
+          <section className="panel p-4 sm:p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold">高频风险类型</h2>
-              <span className="text-[10px] text-slate">全部风险项</span>
+              <div className="text-[12px] font-semibold">高频风险</div>
+              <span className="font-mono text-[8px] uppercase tracking-wider text-slate">
+                {data.total_findings} findings
+              </span>
             </div>
             <div className="mt-4 space-y-3">
               {data.category_distribution.slice(0, 6).map((item) => {
                 const max = data.category_distribution[0]?.count || 1;
                 return (
                   <div key={item.name}>
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-[10px]">
                       <span className="text-ink/75">{item.name}</span>
-                      <span className="tabular-nums text-slate">
+                      <span className="font-mono text-[9px] text-slate">
                         {item.count}
-                        {item.critical > 0 && (
-                          <span className="ml-1 text-rust">· {item.critical} 极高</span>
-                        )}
+                        {item.critical > 0 && <span className="ml-1 text-seal">· {item.critical}</span>}
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink/[0.06]">
+                    <div className="mt-1.5 h-1 w-full bg-line/60">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-gold/70 to-gold"
-                        style={{ width: `${Math.max(8, (item.count / max) * 100)}%` }}
+                        className="h-full bg-ochre"
+                        style={{ width: `${Math.max(6, (item.count / max) * 100)}%` }}
                       />
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          <div className="relative overflow-hidden rounded-2xl bg-ink p-5 text-paper">
-            <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-gold/10 blur-2xl" />
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">
-              <Sparkles size={12} />
-              今日建议
+          {/* Version timeline */}
+          <section className="panel p-4 sm:p-5">
+            <div className="text-[12px] font-semibold">版本变化</div>
+            <div className="mt-4 border-l border-line pl-4">
+              <div className="relative pb-5">
+                <span className="absolute -left-[21px] top-1 h-2 w-2 bg-seal" />
+                <div className="font-mono text-[8px] uppercase tracking-wider text-seal">
+                  V1 / 对方版本
+                </div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-display text-[24px] font-semibold text-seal">35</span>
+                  <span className="text-[9px] text-slate">20 项风险</span>
+                </div>
+              </div>
+              <div className="relative">
+                <span className="absolute -left-[21px] top-1 h-2 w-2 bg-moss" />
+                <div className="font-mono text-[8px] uppercase tracking-wider text-moss">
+                  V2 / 我方修订
+                </div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-display text-[24px] font-semibold text-moss">96</span>
+                  <span className="text-[9px] text-slate">19 项已解决</span>
+                </div>
+              </div>
             </div>
-            <p className="mt-3 text-[12px] leading-6 text-paper/70">
-              恒泰 SaaS 合同的<strong className="font-medium text-paper">责任上限</strong>与
-              <strong className="font-medium text-paper">单方解除</strong>仍未解决。
-              建议先发修订版，再约 30 分钟电话沟通。
+          </section>
+
+          <section className="border-l-2 border-seal py-1 pl-4">
+            <div className="rule-label text-seal">今日建议</div>
+            <p className="mt-2 text-[10.5px] leading-5 text-ink/70">
+              先处理恒泰 SaaS 合同的
+              <strong className="font-medium text-ink">责任上限</strong>与
+              <strong className="font-medium text-ink">单方解除</strong>，
+              再约 30 分钟电话沟通。
             </p>
             <Link
               to="/app/contracts"
-              className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-medium text-gold hover:underline"
+              className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-seal hover:underline"
             >
               去处理
-              <ArrowRight size={12} />
+              <ArrowRight size={11} />
             </Link>
-          </div>
-        </div>
+          </section>
+        </aside>
       </div>
 
       <UploadDialog open={uploadOpen} onClose={() => setUploadOpen(false)} />

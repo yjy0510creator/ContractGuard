@@ -8,15 +8,9 @@ import {
   ChevronRight,
   Copy,
   Download,
-  FileText,
-  GitCompareArrows,
   Loader2,
-  MessageSquareText,
   RefreshCw,
-  Scale,
   Send,
-  ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import type {
@@ -28,8 +22,6 @@ import type {
   Finding,
   Severity,
 } from "../lib/types";
-import { RiskBadge, SeverityBadge, StatusBadge } from "../components/Badges";
-import { RiskGauge } from "../components/RiskGauge";
 import { RichText } from "../components/RichText";
 import {
   clauseLabel,
@@ -42,17 +34,110 @@ import {
 
 type Tab = "risks" | "document" | "negotiation" | "chat" | "compare";
 
-const tabs: { key: Tab; label: string; icon: typeof ShieldAlert }[] = [
-  { key: "risks", label: "风险清单", icon: ShieldAlert },
-  { key: "document", label: "原文对照", icon: FileText },
-  { key: "negotiation", label: "谈判建议", icon: MessageSquareText },
-  { key: "chat", label: "合同问答", icon: MessageSquareText },
-  { key: "compare", label: "版本对比", icon: GitCompareArrows },
+const tabs: { key: Tab; label: string }[] = [
+  { key: "risks", label: "审阅" },
+  { key: "document", label: "原文" },
+  { key: "negotiation", label: "谈判" },
+  { key: "chat", label: "问答" },
+  { key: "compare", label: "版本" },
 ];
+
+const severityStyle: Record<Severity, string> = {
+  critical: "border-seal text-seal",
+  high: "border-amber text-amber",
+  medium: "border-ochre text-ochre",
+  low: "border-moss text-moss",
+};
+
+const severityBg: Record<Severity, string> = {
+  critical: "bg-seal",
+  high: "bg-amber",
+  medium: "bg-ochre",
+  low: "bg-moss",
+};
 
 function providerLabel(provider: string): string {
   if (provider.startsWith("maas")) return "华为云 MaaS";
   return "规则引擎 + Mock";
+}
+
+function Sev({ severity }: { severity: Severity }) {
+  return (
+    <span
+      className={clsx(
+        "inline-flex shrink-0 items-center border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider",
+        severityStyle[severity],
+      )}
+    >
+      {severityLabels[severity]}
+    </span>
+  );
+}
+
+function DocumentBody({
+  contract,
+  findings,
+  onSelect,
+}: {
+  contract: ContractDetail;
+  findings: Finding[];
+  onSelect: (finding: Finding) => void;
+}) {
+  return (
+    <div className="space-y-0">
+      {contract.clauses.map((clause) => {
+        const clauseFindings = findings.filter((item) => item.clause_id === clause.id);
+        const top = clauseFindings[0];
+        return (
+          <div
+            key={clause.id}
+            id={`clause-${clause.id}`}
+            className={clsx(
+              "group relative grid grid-cols-[28px_1fr] gap-2 border-b border-line/60 py-4 last:border-0",
+              clause.risk_count > 0 && "bg-seal/[0.018]",
+            )}
+          >
+            <div className="pt-0.5 text-right font-mono text-[8.5px] text-slate/55">
+              {clause.index > 0 ? String(clause.index).padStart(2, "0") : "序"}
+            </div>
+            <div
+              className={clsx(
+                "relative pl-3",
+                clause.risk_count > 0 && "border-l",
+                clause.risk_level === "critical"
+                  ? "border-seal/60"
+                  : clause.risk_level === "high"
+                    ? "border-amber/55"
+                    : clause.risk_level === "medium"
+                      ? "border-ochre/45"
+                      : clause.risk_count > 0
+                        ? "border-moss/40"
+                        : "border-transparent",
+              )}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="font-display text-[13px] font-semibold leading-6 text-ink/90">
+                  {clause.heading}
+                </h3>
+                {clauseFindings.length > 0 && top && (
+                  <button
+                    onClick={() => onSelect(top)}
+                    className="mt-0.5 inline-flex shrink-0 items-center gap-1 border border-line bg-paper-3 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-wider text-slate transition hover:border-ink/30 hover:text-ink"
+                  >
+                    批注 {clauseFindings.length}
+                    <ChevronRight size={9} />
+                  </button>
+                )}
+              </div>
+              <p className="mt-2 whitespace-pre-wrap font-display text-[11.5px] leading-[2] text-ink/65">
+                {clause.text}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 export function ContractDetailPage() {
@@ -72,7 +157,6 @@ export function ContractDetailPage() {
   const [sending, setSending] = useState(false);
   const [compare, setCompare] = useState<CompareResult | null>(null);
   const [compareLoading, setCompareLoading] = useState(false);
-  const [baselineId, setBaselineId] = useState<number | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const load = () => {
@@ -198,7 +282,10 @@ export function ContractDetailPage() {
     setMessages((current) => [...current, optimistic]);
     try {
       const result = await api.chat(contractId, content);
-      setMessages((current) => [...current, ...result.messages.filter((m) => m.role === "assistant")]);
+      setMessages((current) => [
+        ...current,
+        ...result.messages.filter((message) => message.role === "assistant"),
+      ]);
     } catch (err) {
       setMessages((current) => [
         ...current,
@@ -222,7 +309,6 @@ export function ContractDetailPage() {
 
   const loadCompare = async (baseline: number) => {
     setCompareLoading(true);
-    setBaselineId(baseline);
     try {
       setCompare(await api.compare(contractId, baseline));
     } catch (err) {
@@ -254,19 +340,21 @@ export function ContractDetailPage() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-40 animate-pulse rounded bg-ink/[0.06]" />
-        <div className="h-48 animate-pulse rounded-2xl bg-ink/[0.05]" />
-        <div className="h-80 animate-pulse rounded-2xl bg-ink/[0.05]" />
+        <div className="h-8 w-48 animate-pulse bg-ink/[0.06]" />
+        <div className="h-28 animate-pulse border border-line bg-ink/[0.03]" />
+        <div className="h-96 animate-pulse border border-line bg-ink/[0.03]" />
       </div>
     );
   }
 
   if (error || !contract) {
     return (
-      <div className="card flex flex-col items-center justify-center px-6 py-24 text-center">
-        <ShieldAlert size={26} className="text-rust" />
-        <h2 className="mt-4 font-display text-xl font-semibold">合同加载失败</h2>
-        <p className="mt-2 text-[12px] text-slate">{error}</p>
+      <div className="border border-line bg-paper-3 px-6 py-24 text-center">
+        <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-seal">
+          Review unavailable
+        </div>
+        <h2 className="mt-3 font-display text-[22px] font-semibold">合同加载失败</h2>
+        <p className="mt-2 text-[11.5px] text-slate">{error}</p>
         <button onClick={() => navigate("/app/contracts")} className="btn-primary mt-5">
           返回合同列表
         </button>
@@ -277,171 +365,189 @@ export function ContractDetailPage() {
   const critical = contract.findings.filter((item) => item.severity === "critical").length;
   const high = contract.findings.filter((item) => item.severity === "high").length;
   const openCount = contract.findings.filter((item) => item.status === "open").length;
-  const tabsWithCount: { key: Tab; label: string; icon: typeof ShieldAlert; count?: number }[] =
-    tabs.map((item) => ({
-      ...item,
-      count:
-        item.key === "risks"
-          ? contract.findings.length
-          : item.key === "negotiation"
-            ? critical + high
-            : undefined,
-    }));
+  const riskText = {
+    critical: "text-seal",
+    high: "text-amber",
+    medium: "text-ochre",
+    low: "text-moss",
+  }[contract.risk_level];
+  const riskBorder = {
+    critical: "border-seal",
+    high: "border-amber",
+    medium: "border-ochre",
+    low: "border-moss",
+  }[contract.risk_level];
+  const riskBg = {
+    critical: "bg-seal",
+    high: "bg-amber",
+    medium: "bg-ochre",
+    low: "bg-moss",
+  }[contract.risk_level];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* Header */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
         <div className="min-w-0">
-          <button
-            onClick={() => navigate("/app/contracts")}
-            className="inline-flex items-center gap-1.5 text-[11px] text-slate transition hover:text-ink"
+          <Link
+            to="/app/contracts"
+            className="inline-flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-wider text-slate transition hover:text-ink"
           >
-            <ArrowLeft size={13} />
-            返回合同列表
-          </button>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-[24px] font-semibold tracking-tight sm:text-[28px]">
-              {contract.title}
-            </h1>
-            <span className="rounded-full border border-ink/10 px-2 py-0.5 text-[10px] text-slate">
-              {contract.version_label}
+            <ArrowLeft size={11} />
+            Back to files
+          </Link>
+          <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[8px] uppercase tracking-wider text-slate">
+            <span>CG-{String(contract.id).padStart(5, "0")}</span>
+            <span className="h-2.5 w-px bg-line" />
+            <span>{contract.version_label}</span>
+            <span className="h-2.5 w-px bg-line" />
+            <span className="inline-flex items-center gap-1.5">
+              <span className={contract.status === "completed" ? "h-1.5 w-1.5 bg-moss" : "h-1.5 w-1.5 bg-amber"} />
+              {contract.status === "completed" ? "已完成" : "审查中"}
             </span>
-            <StatusBadge status={contract.status} />
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate">
+          <h1 className="mt-1.5 font-display text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">
+            {contract.title}
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate">
             <span>相对方：{contract.counterparty || "未填写"}</span>
             <span>{contract.contract_type}</span>
-            <span>{contract.clauses.length} 条 / {String(contract.meta?.chars ?? "—")} 字</span>
+            <span>{contract.clauses.length} 条</span>
+            <span>{String(contract.meta?.chars ?? "—")} 字</span>
             <span>审查于 {relativeTime(contract.analyzed_at)}</span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={reanalyze} disabled={busy} className="btn-ghost">
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+            {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
             重新审查
           </button>
           <Link to={`/app/contracts/${contract.id}/report`} className="btn-ghost">
-            <Download size={14} />
+            <Download size={13} />
             导出报告
           </Link>
           <button onClick={() => setTab("compare")} className="btn-primary">
-            <GitCompareArrows size={14} />
             版本对比
+            <ArrowRight size={13} />
           </button>
         </div>
       </div>
 
-      <div className="card relative overflow-hidden p-5 sm:p-6">
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-gradient-to-l from-gold/[0.07] to-transparent" />
-        <div className="relative grid gap-5 lg:grid-cols-[auto_1fr_auto] lg:items-center">
-          <div className="flex justify-center lg:justify-start">
-            <RiskGauge score={contract.risk_score} level={contract.risk_level} size={148} />
+      {/* Summary */}
+      <section className="grid border-y border-line lg:grid-cols-[220px_1fr_240px]">
+        <div className="border-b border-line py-5 pr-5 lg:border-b-0 lg:border-r">
+          <div className="rule-label">Risk score</div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className={clsx("font-display text-[48px] font-semibold leading-none tracking-[-0.04em]", riskText)}>
+              {contract.risk_score}
+            </span>
+            <span className="font-mono text-[9px] text-slate">/ 100</span>
           </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <RiskBadge level={contract.risk_level} />
-              <span className="text-[10px] text-slate">
-                {contract.findings.length} 项风险 · {critical} 项极高 · {high} 项高 · {openCount} 项待处理
-              </span>
-            </div>
-            <p className="mt-3 max-w-3xl text-[12.5px] leading-6 text-ink/75">
-              {contract.summary}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {[
-                ["审查引擎", providerLabel(contract.provider)],
-                ["模型", contract.model],
-                ["耗时", formatDuration(contract.analysis_ms)],
-                ["评分口径", "越低风险越高"],
-              ].map(([label, value]) => (
-                <span
-                  key={label}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/10 bg-white/60 px-2.5 py-1 text-[10px]"
-                >
-                  <span className="text-slate">{label}</span>
-                  <span className="font-medium text-ink/80">{value}</span>
-                </span>
-              ))}
-            </div>
+          <div className={clsx("mt-2 inline-flex border px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider", riskBorder, riskText)}>
+            {contract.risk_level === "critical"
+              ? "极高风险"
+              : contract.risk_level === "high"
+                ? "高风险"
+                : contract.risk_level === "medium"
+                  ? "中风险"
+                  : "低风险"}
           </div>
-          <div className="hidden max-w-[250px] rounded-xl border border-gold/20 bg-gold/[0.05] p-3.5 lg:block">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#8A6A2F]">
-              <Sparkles size={11} />
-              审查结论
-            </div>
-            <p className="mt-1.5 line-clamp-4 text-[10.5px] leading-5 text-ink/65">
-              {contract.overall_advice}
-            </p>
-            <button
-              onClick={() => setTab("negotiation")}
-              className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-[#8A6A2F] hover:underline"
-            >
-              查看谈判清单
-              <ArrowRight size={10} />
-            </button>
+          <div className="mt-4 flex h-1 w-full bg-line">
+            <div className={clsx("h-full", riskBg)} style={{ width: `${contract.risk_score}%` }} />
           </div>
         </div>
-      </div>
 
-      <div className="flex gap-1 overflow-x-auto rounded-xl border border-ink/[0.08] bg-white/50 p-1">
-        {tabsWithCount.map((item) => (
+        <div className="border-b border-line py-5 lg:border-b-0 lg:border-r lg:px-6">
+          <div className="rule-label">审查结论</div>
+          <p className="mt-2 max-w-3xl font-display text-[12.5px] leading-6 text-ink/75">
+            {contract.summary}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[8.5px] uppercase tracking-wider text-slate">
+            <span>{contract.findings.length} findings</span>
+            <span>{critical} critical</span>
+            <span>{high} high</span>
+            <span>{openCount} open</span>
+          </div>
+        </div>
+
+        <div className="py-5 lg:pl-6">
+          <div className="flex items-center justify-between">
+            <div className="rule-label">Engine</div>
+            <span className="font-mono text-[8px] text-slate">{formatDuration(contract.analysis_ms)}</span>
+          </div>
+          <div className="mt-2 text-[11px] font-medium">{providerLabel(contract.provider)}</div>
+          <div className="mt-0.5 font-mono text-[8px] uppercase tracking-wider text-slate">
+            {contract.model}
+          </div>
           <button
-            key={item.key}
-            onClick={() => setTab(item.key)}
-            className={clsx(
-              "flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-[11.5px] font-medium transition sm:px-4",
-              tab === item.key
-                ? "bg-ink text-paper shadow-sm"
-                : "text-slate hover:bg-ink/[0.04] hover:text-ink",
-            )}
+            onClick={() => setTab("negotiation")}
+            className="mt-3 inline-flex items-center gap-1 text-[10px] font-medium text-seal hover:underline"
           >
-            <item.icon size={14} />
-            {item.label}
-            {item.count !== undefined && (
-              <span
-                className={clsx(
-                  "rounded-full px-1.5 py-0.5 text-[9px] tabular-nums",
-                  tab === item.key ? "bg-paper/15 text-paper/80" : "bg-ink/[0.06] text-slate",
-                )}
-              >
-                {item.count}
-              </span>
-            )}
+            查看谈判清单
+            <ArrowRight size={10} />
           </button>
-        ))}
+        </div>
+      </section>
+
+      {/* Tabs */}
+      <div className="flex gap-6 overflow-x-auto border-b border-line">
+        {tabs.map((item) => {
+          const count =
+            item.key === "risks"
+              ? contract.findings.length
+              : item.key === "negotiation"
+                ? critical + high
+                : undefined;
+          return (
+            <button
+              key={item.key}
+              onClick={() => setTab(item.key)}
+              className={clsx(
+                "relative shrink-0 pb-3 pt-1 text-[11.5px] transition",
+                tab === item.key
+                  ? "font-medium text-ink"
+                  : "text-slate hover:text-ink",
+              )}
+            >
+              {item.label}
+              {count !== undefined && (
+                <span className="ml-1.5 font-mono text-[8px] text-slate">{count}</span>
+              )}
+              {tab === item.key && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-seal" />}
+            </button>
+          );
+        })}
       </div>
 
       {tab === "risks" && (
-        <div className="grid gap-5 xl:grid-cols-[0.92fr_1.08fr]">
-          <div className="card flex flex-col overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.07] px-4 py-3">
-              <div className="flex items-center gap-1 rounded-lg bg-ink/[0.035] p-1">
-                {(["all", "critical", "high", "medium", "low"] as const).map((key) => (
-                  <button
-                    key={key}
-                    onClick={() => setSeverityFilter(key)}
-                    className={clsx(
-                      "rounded-md px-2 py-1 text-[10px] font-medium transition",
-                      severityFilter === key
-                        ? "bg-white text-ink shadow-sm"
-                        : "text-slate hover:text-ink",
-                    )}
-                  >
-                    {key === "all" ? "全部" : severityLabels[key]}
-                    <span className="ml-1 text-[8px] text-slate/60">
-                      {key === "all"
-                        ? contract.findings.length
-                        : contract.findings.filter((item) => item.severity === key).length}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <span className="text-[10px] text-slate">按严重度排序</span>
+        <div className="grid border border-line xl:grid-cols-[272px_1fr_350px]">
+          {/* Finding list */}
+          <aside className="border-b border-line xl:border-b-0 xl:border-r">
+            <div className="flex items-center justify-between border-b border-line px-3 py-3">
+              <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate">
+                Annotations / {contract.findings.length}
+              </span>
+              <span className="font-mono text-[8px] text-slate">severity ↓</span>
             </div>
-
-            <div className="max-h-[680px] flex-1 space-y-2 overflow-y-auto p-3">
-              {filteredFindings.map((finding, index) => {
+            <div className="flex flex-wrap gap-1 border-b border-line px-3 py-2">
+              {(["all", "critical", "high", "medium", "low"] as const).map((key) => (
+                <button
+                  key={key}
+                  onClick={() => setSeverityFilter(key)}
+                  className={clsx(
+                    "border px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-wider transition",
+                    severityFilter === key
+                      ? "border-ink bg-ink text-paper"
+                      : "border-line text-slate hover:border-ink/40 hover:text-ink",
+                  )}
+                >
+                  {key === "all" ? "全部" : severityLabels[key]}
+                </button>
+              ))}
+            </div>
+            <div className="max-h-[760px] overflow-y-auto">
+              {filteredFindings.map((finding) => {
                 const clause = clauseOf(finding);
                 const active = selected?.id === finding.id;
                 return (
@@ -449,284 +555,203 @@ export function ContractDetailPage() {
                     key={finding.id}
                     onClick={() => setSelectedId(finding.id)}
                     className={clsx(
-                      "group w-full rounded-xl border p-3.5 text-left transition",
+                      "flex w-full items-start gap-2.5 border-b border-line/60 border-l-2 px-3 py-3 text-left transition",
                       active
-                        ? "border-gold/60 bg-gold/[0.06] shadow-sm"
-                        : "border-ink/[0.07] bg-white/45 hover:border-ink/20 hover:bg-white/80",
+                        ? "border-l-seal bg-paper-2/70"
+                        : "border-l-transparent hover:bg-paper/60",
                     )}
                   >
-                    <div className="flex items-start gap-2">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-ink/[0.05] text-[9px] font-semibold text-slate">
-                        {String(index + 1).padStart(2, "0")}
+                    <span className={clsx("mt-1 h-1.5 w-1.5 shrink-0", severityBg[finding.severity])} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[10.5px] font-medium leading-5 text-ink/80">
+                        {finding.title}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <SeverityBadge severity={finding.severity} />
-                          <span className="rounded bg-ink/[0.04] px-1.5 py-0.5 text-[9px] text-slate">
-                            {finding.category}
+                      <span className="mt-1 flex items-center gap-1.5 font-mono text-[7.5px] uppercase tracking-wider text-slate">
+                        {clause ? clauseRef(clause) : "全文"}
+                        <span className="h-2 w-px bg-line" />
+                        {Math.round(finding.confidence * 100)}%
+                        {finding.status !== "open" && (
+                          <span className="text-moss">
+                            · {finding.status === "resolved" ? "已解决" : "已忽略"}
                           </span>
-                          {finding.status !== "open" && (
-                            <span className="rounded bg-moss/10 px-1.5 py-0.5 text-[9px] text-moss">
-                              {finding.status === "resolved" ? "已解决" : "已忽略"}
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-1.5 text-[12px] font-medium leading-5">
-                          {finding.title}
-                        </div>
-                        <div className="mt-1 flex items-center gap-2 text-[10px] text-slate">
-                          <span>{clause ? clauseRef(clause) : "全文"}</span>
-                          <span className="h-2.5 w-px bg-ink/10" />
-                          <span>置信度 {Math.round(finding.confidence * 100)}%</span>
-                        </div>
-                      </div>
-                      <ChevronRight
-                        size={14}
-                        className={clsx(
-                          "mt-1 shrink-0 transition",
-                          active ? "text-[#8A6A2F]" : "text-ink/15 group-hover:text-ink/40",
                         )}
-                      />
-                    </div>
+                      </span>
+                    </span>
+                    <ChevronRight
+                      size={11}
+                      className={clsx("mt-1 shrink-0", active ? "text-seal" : "text-slate/25")}
+                    />
                   </button>
                 );
               })}
-              {filteredFindings.length === 0 && (
-                <div className="px-4 py-10 text-center text-[11px] text-slate">
-                  当前筛选下没有风险项。
-                </div>
-              )}
             </div>
-          </div>
+          </aside>
 
-          {selected && (
-            <div className="card overflow-hidden">
-              <div className="border-b border-ink/[0.07] px-5 py-4 sm:px-6">
-                <div className="flex flex-wrap items-center gap-2">
-                  <SeverityBadge severity={selected.severity} />
-                  <span className="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[9px] text-slate">
-                    {selected.rule_id}
-                  </span>
-                  <span className="text-[10px] text-slate">{selected.category}</span>
-                  <span className="ml-auto text-[10px] text-slate">
-                    置信度 {Math.round(selected.confidence * 100)}%
-                  </span>
-                </div>
-                <h2 className="mt-2 font-display text-[19px] font-semibold leading-7">
-                  {selected.title}
-                </h2>
-                <div className="mt-1 text-[10.5px] text-slate">
-                  {selectedClause ? clauseLabel(selectedClause) : "适用于合同全文"}
-                </div>
-              </div>
+          {/* Document */}
+          <section className="min-w-0 border-b border-line xl:border-b-0">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:px-6">
+              <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate">
+                Contract text / {contract.clauses.length} clauses
+              </span>
+              <span className="font-mono text-[8px] text-slate">
+                {contract.contract_type}
+              </span>
+            </div>
+            <div className="max-h-[760px] overflow-y-auto bg-paper-3 px-4 py-4 sm:px-7 sm:py-6">
+              <DocumentBody
+                contract={contract}
+                findings={sortedFindings}
+                onSelect={(finding) => setSelectedId(finding.id)}
+              />
+            </div>
+          </section>
 
-              <div className="max-h-[600px] space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-                <section>
-                  <div className="eyebrow">风险说明</div>
-                  <p className="mt-2 text-[12.5px] leading-6 text-ink/75">{selected.description}</p>
-                </section>
-
-                <section>
-                  <div className="flex items-center justify-between">
-                    <div className="eyebrow">原文依据</div>
-                    {selectedClause && (
-                      <button
-                        onClick={() => setTab("document")}
-                        className="inline-flex items-center gap-1 text-[10px] text-slate hover:text-ink"
-                      >
-                        定位原文
-                        <ChevronRight size={10} />
-                      </button>
-                    )}
-                  </div>
-                  <blockquote className="mt-2 rounded-xl border-l-2 border-gold/60 bg-gold/[0.06] px-3.5 py-3 text-[12px] leading-6 text-ink/70">
-                    “{selected.evidence}”
-                  </blockquote>
-                </section>
-
-                <section className="rounded-xl border border-moss/20 bg-moss/[0.045] p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-moss">
-                      <Scale size={12} />
-                      建议修订
-                    </div>
-                    <button
-                      onClick={() => copy(selected.suggestion, "修订建议已复制")}
-                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9.5px] text-moss transition hover:bg-moss/10"
-                    >
-                      <Copy size={10} />
-                      复制
-                    </button>
-                  </div>
-                  <p className="mt-2 text-[12px] leading-6 text-ink/75">{selected.suggestion}</p>
-                </section>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <section className="rounded-xl border border-ink/[0.08] bg-white/50 p-4">
-                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8A6A2F]">
-                      <MessageSquareText size={12} />
-                      谈判话术
-                    </div>
-                    <p className="mt-2 text-[11.5px] leading-6 text-ink/70">
-                      {selected.negotiation}
-                    </p>
-                  </section>
-                  <section className="rounded-xl border border-rust/15 bg-rust/[0.035] p-4">
-                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-rust">
-                      <ShieldAlert size={12} />
-                      让步底线
-                    </div>
-                    <p className="mt-2 text-[11.5px] leading-6 text-ink/70">
-                      {selected.fallback}
-                    </p>
-                  </section>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.07] pt-4">
-                  <div className="text-[10px] text-slate">
-                    法律参考：{selected.legal_basis || "—"} · 来源：{providerLabel(selected.source)}
-                  </div>
+          {/* Annotation detail */}
+          <aside className="min-w-0">
+            {selected ? (
+              <div className="max-h-[760px] overflow-y-auto">
+                <div className="border-b border-line px-4 py-4 sm:px-5">
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => updateFinding(selected, "ignored")}
-                      className="rounded-full border border-ink/10 px-3 py-1.5 text-[10px] text-slate transition hover:border-ink/25 hover:text-ink"
-                    >
-                      忽略
-                    </button>
-                    <button
-                      onClick={() => updateFinding(selected, "resolved")}
-                      className="inline-flex items-center gap-1 rounded-full bg-moss px-3 py-1.5 text-[10px] font-medium text-white transition hover:bg-[#276b4f]"
-                    >
-                      <Check size={11} />
-                      标记已解决
-                    </button>
+                    <Sev severity={selected.severity} />
+                    <span className="font-mono text-[7.5px] uppercase tracking-wider text-slate">
+                      {selected.rule_id}
+                    </span>
+                    <span className="ml-auto font-mono text-[7.5px] uppercase tracking-wider text-slate">
+                      {Math.round(selected.confidence * 100)}%
+                    </span>
+                  </div>
+                  <h2 className="mt-2 font-display text-[18px] font-semibold leading-6">
+                    {selected.title}
+                  </h2>
+                  <div className="mt-1 font-mono text-[8px] uppercase tracking-wider text-slate">
+                    {selectedClause ? clauseLabel(selectedClause) : "适用于合同全文"}
+                  </div>
+                </div>
+
+                <div className="space-y-5 px-4 py-4 sm:px-5">
+                  <section>
+                    <div className="rule-label">风险说明</div>
+                    <p className="mt-1.5 text-[10.5px] leading-5 text-ink/65">
+                      {selected.description}
+                    </p>
+                  </section>
+
+                  <section>
+                    <div className="flex items-center justify-between">
+                      <div className="rule-label">原文依据</div>
+                      {selectedClause && (
+                        <button
+                          onClick={() => setTab("document")}
+                          className="font-mono text-[7.5px] uppercase tracking-wider text-slate hover:text-ink"
+                        >
+                          定位
+                        </button>
+                      )}
+                    </div>
+                    <blockquote className="mt-1.5 border-l border-seal/50 bg-seal/[0.035] px-2.5 py-2 font-display text-[10.5px] leading-5 text-ink/65">
+                      “{selected.evidence}”
+                    </blockquote>
+                  </section>
+
+                  <section className="border border-moss/25 bg-moss/[0.035] p-3">
+                    <div className="flex items-center justify-between">
+                      <div className="rule-label text-moss">建议修订</div>
+                      <button
+                        onClick={() => copy(selected.suggestion, "修订建议已复制")}
+                        className="inline-flex items-center gap-1 font-mono text-[7.5px] uppercase tracking-wider text-moss hover:underline"
+                      >
+                        <Copy size={9} />
+                        复制
+                      </button>
+                    </div>
+                    <p className="mt-1.5 font-display text-[10.5px] leading-5 text-ink/70">
+                      {selected.suggestion}
+                    </p>
+                  </section>
+
+                  <div className="grid gap-3">
+                    <section className="border-l-2 border-ochre/60 pl-3">
+                      <div className="rule-label">谈判话术</div>
+                      <p className="mt-1 text-[10px] leading-5 text-ink/65">{selected.negotiation}</p>
+                    </section>
+                    <section className="border-l-2 border-seal/60 pl-3">
+                      <div className="rule-label text-seal">让步底线</div>
+                      <p className="mt-1 text-[10px] leading-5 text-ink/65">{selected.fallback}</p>
+                    </section>
+                  </div>
+
+                  <div className="border-t border-line pt-3">
+                    <div className="font-mono text-[7.5px] uppercase tracking-wider text-slate">
+                      {selected.legal_basis || "—"}
+                    </div>
+                    <div className="mt-2 flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => updateFinding(selected, "ignored")}
+                        className="border border-line px-2.5 py-1.5 text-[9.5px] text-slate transition hover:border-ink/30 hover:text-ink"
+                      >
+                        忽略
+                      </button>
+                      <button
+                        onClick={() => updateFinding(selected, "resolved")}
+                        className="inline-flex items-center gap-1 bg-moss px-2.5 py-1.5 text-[9.5px] font-medium text-white transition hover:bg-[#264d42]"
+                      >
+                        <Check size={10} />
+                        标记已解决
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="px-4 py-12 text-center text-[10.5px] text-slate">暂无批注</div>
+            )}
+          </aside>
         </div>
       )}
 
       {tab === "document" && (
-        <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
-          <div className="card h-fit p-3 lg:sticky lg:top-24">
-            <div className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate">
-              条款目录
-            </div>
-            <div className="max-h-[560px] space-y-1 overflow-y-auto">
-              {contract.clauses.map((clause) => (
-                <button
-                  key={clause.id}
-                  onClick={() => {
-                    const first = sortedFindings.find((item) => item.clause_id === clause.id);
-                    if (first) {
-                      setSelectedId(first.id);
-                      setTab("risks");
-                    }
-                    document
-                      .getElementById(`clause-${clause.id}`)
-                      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-                  }}
-                  className={clsx(
-                    "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[10.5px] transition hover:bg-ink/[0.04]",
-                    clause.risk_count > 0 ? "text-ink/80" : "text-slate",
-                  )}
-                >
-                  <span className="w-5 shrink-0 text-[9px] text-slate/60">
-                    {clause.index > 0 ? clause.index : "首"}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{clause.heading}</span>
-                  {clause.risk_count > 0 && (
-                    <span
-                      className={clsx(
-                        "h-1.5 w-1.5 shrink-0 rounded-full",
-                        clause.risk_level === "critical"
-                          ? "bg-rust"
-                          : clause.risk_level === "high"
-                            ? "bg-amber"
-                            : clause.risk_level === "medium"
-                              ? "bg-gold"
-                              : "bg-moss",
-                      )}
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
+        <div className="border border-line">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:px-6">
+            <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate">
+              Full contract / {contract.clauses.length} clauses
+            </span>
+            <span className="font-mono text-[8px] uppercase tracking-wider text-slate">
+              {contract.file_name}
+            </span>
           </div>
-
-          <div className="card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-ink/[0.07] px-5 py-3">
-              <div className="text-[11px] text-slate">
-                原文共 {contract.clauses.length} 条 · 高风险条款已用左侧色条标记
+          <div className="mx-auto max-w-[820px] bg-paper-3 px-5 py-8 sm:px-10 sm:py-10">
+            <div className="border-b border-line pb-5">
+              <div className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate">
+                Contract file
               </div>
-              <div className="flex items-center gap-3 text-[9px] text-slate">
-                {(["critical", "high", "medium"] as const).map((severity) => (
-                  <span key={severity} className="inline-flex items-center gap-1">
-                    <span
-                      className={clsx(
-                        "h-1.5 w-1.5 rounded-full",
-                        severity === "critical"
-                          ? "bg-rust"
-                          : severity === "high"
-                            ? "bg-amber"
-                            : "bg-gold",
-                      )}
-                    />
-                    {severityLabels[severity]}
-                  </span>
-                ))}
+              <h2 className="mt-2 font-display text-[22px] font-semibold">{contract.title}</h2>
+              <div className="mt-2 font-mono text-[8px] text-slate">
+                {contract.counterparty || "未填写相对方"} / {contract.contract_type}
               </div>
             </div>
-            <div className="max-h-[720px] overflow-y-auto px-5 py-4 sm:px-7">
-              {contract.clauses.map((clause) => {
-                const findings = sortedFindings.filter((item) => item.clause_id === clause.id);
-                return (
-                  <div
-                    key={clause.id}
-                    id={`clause-${clause.id}`}
-                    className={clsx(
-                      "group relative border-b border-ink/[0.05] py-4 pl-3 last:border-0",
-                      clause.risk_count > 0 &&
-                        "border-l-2 border-l-gold/60 bg-gradient-to-r from-gold/[0.035] to-transparent",
-                      clause.risk_level === "critical" && "!border-l-rust/70",
-                      clause.risk_level === "high" && "!border-l-amber/70",
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-[12px] font-semibold text-ink/85">{clause.heading}</h3>
-                      {findings.length > 0 && (
-                        <button
-                          onClick={() => {
-                            setSelectedId(findings[0].id);
-                            setTab("risks");
-                          }}
-                          className="shrink-0 rounded-full border border-gold/30 bg-gold/[0.08] px-2 py-0.5 text-[9px] text-[#8A6A2F] opacity-0 transition group-hover:opacity-100"
-                        >
-                          {findings.length} 项风险 · 查看
-                        </button>
-                      )}
-                    </div>
-                    <p className="mt-2 whitespace-pre-wrap text-[11.5px] leading-7 text-ink/65">
-                      {clause.text}
-                    </p>
-                  </div>
-                );
-              })}
+            <div className="mt-2">
+              <DocumentBody
+                contract={contract}
+                findings={sortedFindings}
+                onSelect={(finding) => {
+                  setSelectedId(finding.id);
+                  setTab("risks");
+                }}
+              />
             </div>
           </div>
         </div>
       )}
 
       {tab === "negotiation" && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/25 bg-gold/[0.06] px-4 py-3">
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-y border-line py-4">
             <div>
-              <div className="text-[12px] font-semibold text-[#8A6A2F]">谈判作战卡</div>
-              <div className="mt-0.5 text-[10.5px] text-slate">
+              <div className="rule-label">Negotiation sheet</div>
+              <h2 className="mt-1.5 font-display text-[22px] font-semibold">谈判作战卡</h2>
+              <p className="mt-1 text-[10.5px] text-slate">
                 按优先级排序，可直接复制到邮件或会议纪要。
-              </div>
+              </p>
             </div>
             <button
               onClick={() =>
@@ -741,79 +766,84 @@ export function ContractDetailPage() {
                   "谈判要点已复制",
                 )
               }
-              className="btn-ghost !bg-white/60"
+              className="btn-ghost"
             >
-              <Copy size={13} />
-              复制全部要点
+              <Copy size={12} />
+              复制全部
             </button>
           </div>
 
-          {sortedFindings
-            .filter((item) => ["critical", "high"].includes(item.severity))
-            .map((finding, index) => {
-              const clause = clauseOf(finding);
-              return (
-                <div key={finding.id} className="card overflow-hidden">
-                  <div className="flex items-center gap-3 border-b border-ink/[0.07] px-5 py-3">
-                    <span className="font-display text-[18px] font-semibold text-ink/20">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <SeverityBadge severity={finding.severity} />
-                    <span className="text-[12.5px] font-semibold">{finding.title}</span>
-                    <span className="ml-auto text-[10px] text-slate">
-                      {clause ? clauseRef(clause) : "全文"}
-                    </span>
+          <div className="border-t border-line">
+            {sortedFindings
+              .filter((item) => ["critical", "high"].includes(item.severity))
+              .map((finding, index) => {
+                const clause = clauseOf(finding);
+                return (
+                  <div key={finding.id} className="border-b border-line py-5">
+                    <div className="grid gap-4 lg:grid-cols-[40px_1fr]">
+                      <div className="font-mono text-[9px] text-seal">
+                        {String(index + 1).padStart(2, "0")}
+                      </div>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Sev severity={finding.severity} />
+                          <h3 className="font-display text-[15px] font-semibold">{finding.title}</h3>
+                          <span className="ml-auto font-mono text-[8px] text-slate">
+                            {clause ? clauseRef(clause) : "全文"}
+                          </span>
+                        </div>
+                        <div className="mt-3 grid gap-4 lg:grid-cols-3">
+                          <div>
+                            <div className="rule-label text-moss">建议修订</div>
+                            <p className="mt-1 font-display text-[10px] leading-5 text-ink/65">
+                              {finding.suggestion}
+                            </p>
+                          </div>
+                          <div>
+                            <div className="rule-label">谈判话术</div>
+                            <p className="mt-1 font-display text-[10px] leading-5 text-ink/65">
+                              {finding.negotiation}
+                            </p>
+                          </div>
+                          <div>
+                            <div className="rule-label text-seal">让步底线</div>
+                            <p className="mt-1 font-display text-[10px] leading-5 text-ink/65">
+                              {finding.fallback}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="grid gap-4 px-5 py-4 lg:grid-cols-3">
-                    <div>
-                      <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate">
-                        建议修订
-                      </div>
-                      <p className="mt-1.5 text-[11px] leading-6 text-ink/70">{finding.suggestion}</p>
-                    </div>
-                    <div>
-                      <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate">
-                        谈判话术
-                      </div>
-                      <p className="mt-1.5 text-[11px] leading-6 text-ink/70">{finding.negotiation}</p>
-                    </div>
-                    <div>
-                      <div className="text-[9.5px] font-semibold uppercase tracking-wider text-rust/80">
-                        让步底线
-                      </div>
-                      <p className="mt-1.5 text-[11px] leading-6 text-ink/70">{finding.fallback}</p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+          </div>
         </div>
       )}
 
       {tab === "chat" && (
-        <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-          <div id="chat-panel" className="card flex min-h-[560px] flex-col overflow-hidden">
-            <div className="flex items-center gap-2 border-b border-ink/[0.07] px-5 py-3">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink">
-                <Sparkles size={13} className="text-gold" />
-              </div>
+        <div className="grid gap-5 lg:grid-cols-[1fr_260px]">
+          <div id="chat-panel" className="flex min-h-[560px] flex-col border border-line bg-paper-3">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <div>
                 <div className="text-[11.5px] font-semibold">合同问答</div>
-                <div className="text-[9.5px] text-slate">只基于本合同原文回答，并给出来源条款</div>
+                <div className="mt-0.5 font-mono text-[7.5px] uppercase tracking-wider text-slate">
+                  Answers grounded in this contract
+                </div>
               </div>
-              <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-moss/10 px-2 py-0.5 text-[9px] text-moss">
-                <span className="h-1.5 w-1.5 rounded-full bg-moss" />
-                在线
+              <span className="inline-flex items-center gap-1.5 font-mono text-[7.5px] uppercase tracking-wider text-moss">
+                <span className="h-1.5 w-1.5 bg-moss" />
+                online
               </span>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+            <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
               {messages.length === 0 && (
-                <div className="rounded-xl border border-gold/20 bg-gold/[0.05] p-4">
-                  <div className="text-[11px] font-medium text-[#8A6A2F]">你好，我是契约盾助手。</div>
-                  <p className="mt-1.5 text-[11px] leading-6 text-ink/65">
-                    我已经读完《{contract.title}》，共 {contract.clauses.length} 条，
-                    识别 {contract.findings.length} 项风险。你可以直接问我：
+                <div className="border border-line bg-paper px-4 py-3">
+                  <div className="text-[10.5px] font-medium">你好，我是契约盾助手。</div>
+                  <p className="mt-1 text-[10px] leading-5 text-slate">
+                    我已读完《{contract.title}》，共 {contract.clauses.length} 条，识别{" "}
+                    {contract.findings.length} 项风险。你可以直接问我：
                   </p>
                 </div>
               )}
@@ -821,36 +851,33 @@ export function ContractDetailPage() {
               {messages.map((message) => (
                 <div
                   key={message.id}
-                  className={clsx(
-                    "flex gap-2.5",
-                    message.role === "user" ? "flex-row-reverse" : "",
-                  )}
+                  className={clsx("flex gap-2.5", message.role === "user" && "flex-row-reverse")}
                 >
                   <div
                     className={clsx(
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+                      "flex h-6 w-6 shrink-0 items-center justify-center font-display text-[9px] font-semibold",
                       message.role === "user"
                         ? "bg-ink text-paper"
-                        : "bg-gold/20 text-[#8A6A2F]",
+                        : "border border-seal text-seal",
                     )}
                   >
-                    {message.role === "user" ? "你" : <Sparkles size={12} />}
+                    {message.role === "user" ? "你" : "契"}
                   </div>
                   <div
                     className={clsx(
-                      "max-w-[85%] rounded-2xl px-4 py-3",
+                      "max-w-[86%] px-3.5 py-2.5",
                       message.role === "user"
                         ? "bg-ink text-paper"
-                        : "border border-ink/[0.08] bg-white/70",
+                        : "border border-line bg-paper",
                     )}
                   >
                     {message.role === "user" ? (
-                      <p className="text-[12px] leading-6">{message.content}</p>
+                      <p className="text-[10.5px] leading-5">{message.content}</p>
                     ) : (
-                      <RichText content={message.content} className="text-[11.5px]" />
+                      <RichText content={message.content} className="text-[10.5px]" />
                     )}
                     {message.citations?.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5 border-t border-ink/[0.06] pt-2">
+                      <div className="mt-2 flex flex-wrap gap-1 border-t border-line pt-2">
                         {message.citations.slice(0, 4).map((citation, index) => (
                           <button
                             key={`${message.id}-${index}`}
@@ -858,21 +885,18 @@ export function ContractDetailPage() {
                               const clause = contract.clauses.find(
                                 (item) => item.id === citation.clause_id,
                               );
-                              if (clause) {
-                                const finding = sortedFindings.find(
-                                  (item) => item.clause_id === clause.id,
-                                );
-                                if (finding) {
-                                  setSelectedId(finding.id);
-                                  setTab("risks");
-                                }
+                              if (!clause) return;
+                              const finding = sortedFindings.find(
+                                (item) => item.clause_id === clause.id,
+                              );
+                              if (finding) {
+                                setSelectedId(finding.id);
+                                setTab("risks");
                               }
                             }}
-                            className="rounded-full border border-gold/30 bg-gold/[0.07] px-2 py-0.5 text-[9px] text-[#8A6A2F] transition hover:bg-gold/15"
+                            className="border border-line px-1.5 py-0.5 font-mono text-[7.5px] text-slate transition hover:border-ink/40 hover:text-ink"
                           >
-                            {citation.clause_index > 0
-                              ? `第${citation.clause_index}条`
-                              : "合同首部"}
+                            {citation.clause_index > 0 ? `第${citation.clause_index}条` : "首部"}
                           </button>
                         ))}
                       </div>
@@ -883,21 +907,21 @@ export function ContractDetailPage() {
 
               {sending && (
                 <div className="flex gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gold/20">
-                    <Sparkles size={12} className="text-[#8A6A2F]" />
+                  <div className="flex h-6 w-6 items-center justify-center border border-seal font-display text-[9px] text-seal">
+                    契
                   </div>
-                  <div className="flex items-center gap-1 rounded-2xl border border-ink/[0.08] bg-white/70 px-4 py-3">
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gold [animation-delay:-0.2s]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gold [animation-delay:-0.1s]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gold" />
+                  <div className="flex items-center gap-1 border border-line bg-paper px-3.5 py-2.5">
+                    <span className="h-1 w-1 animate-bounce bg-seal [animation-delay:-0.2s]" />
+                    <span className="h-1 w-1 animate-bounce bg-seal [animation-delay:-0.1s]" />
+                    <span className="h-1 w-1 animate-bounce bg-seal" />
                   </div>
                 </div>
               )}
               <div ref={chatEndRef} />
             </div>
 
-            <div className="border-t border-ink/[0.07] p-3">
-              <div className="flex items-end gap-2 rounded-xl border border-ink/10 bg-white/60 p-2 focus-within:border-gold">
+            <div className="border-t border-line p-3">
+              <div className="flex items-end gap-2 border border-line bg-paper px-2 py-2">
                 <textarea
                   value={question}
                   onChange={(event) => setQuestion(event.target.value)}
@@ -909,28 +933,26 @@ export function ContractDetailPage() {
                   }}
                   rows={2}
                   placeholder="问点什么，例如：如果对方坚持无限责任，我的底线是什么？"
-                  className="max-h-28 min-h-[44px] flex-1 resize-none bg-transparent px-2 py-1.5 text-[11.5px] leading-5 outline-none placeholder:text-slate/60"
+                  className="max-h-28 min-h-[42px] flex-1 resize-none bg-transparent px-1.5 py-1 text-[10.5px] leading-5 outline-none placeholder:text-slate/60"
                 />
                 <button
                   onClick={() => void sendQuestion()}
                   disabled={!question.trim() || sending}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-paper transition hover:bg-ink-soft disabled:opacity-40"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center bg-seal text-paper transition hover:bg-seal-dark disabled:opacity-40"
                 >
-                  <Send size={13} />
+                  <Send size={12} />
                 </button>
               </div>
-              <div className="mt-1.5 px-2 text-[9px] text-slate">
-                回答仅基于合同文本，不构成正式法律意见。
+              <div className="mt-1.5 px-1 font-mono text-[7.5px] uppercase tracking-wider text-slate">
+                风险提示，不构成正式法律意见
               </div>
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="card p-4">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate">
-                试试这样问
-              </div>
-              <div className="mt-3 space-y-2">
+          <div className="space-y-4">
+            <div className="border border-line bg-paper-3 p-4">
+              <div className="rule-label">Suggested questions</div>
+              <div className="mt-2 divide-y divide-line/60">
                 {[
                   "这份合同最大的风险是什么？",
                   "付款条件合理吗？",
@@ -941,17 +963,17 @@ export function ContractDetailPage() {
                   <button
                     key={item}
                     onClick={() => void sendQuestion(item)}
-                    className="w-full rounded-lg border border-ink/[0.08] bg-white/50 px-3 py-2 text-left text-[10.5px] leading-5 text-ink/70 transition hover:border-gold/40 hover:bg-gold/[0.05]"
+                    className="block w-full py-2 text-left text-[10px] leading-5 text-ink/70 transition hover:text-seal"
                   >
                     {item}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="rounded-xl border border-ink/[0.08] bg-ink/[0.025] p-4">
-              <div className="text-[10px] font-semibold text-slate">引用规则</div>
-              <p className="mt-1.5 text-[10px] leading-5 text-slate/80">
-                每个回答都会标注原文条款；点击条款编号可跳转到风险详情。
+            <div className="border-l-2 border-seal pl-3">
+              <div className="rule-label text-seal">Grounded answers</div>
+              <p className="mt-1.5 text-[9.5px] leading-5 text-slate">
+                每个回答都会标注原文条款；点击条款编号可跳转到批注详情。
               </p>
             </div>
           </div>
@@ -959,136 +981,122 @@ export function ContractDetailPage() {
       )}
 
       {tab === "compare" && (
-        <div className="space-y-4">
-          <div className="card p-5 sm:p-6">
+        <div className="space-y-5">
+          <div className="border-y border-line py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-[15px] font-semibold">版本对比</h2>
-                <p className="mt-1 text-[11px] text-slate">
+                <div className="rule-label">Version diff</div>
+                <h2 className="mt-1.5 font-display text-[22px] font-semibold">版本对比</h2>
+                <p className="mt-1 text-[10.5px] text-slate">
                   对比同一相对方的两个版本，确认风险是否真正被修订。
                 </p>
               </div>
               {compare && (
-                <div className="flex items-center gap-2 text-[10px] text-slate">
-                  <span>基线：{compare.baseline.version}</span>
-                  <span className="rounded-full bg-moss/10 px-2 py-0.5 font-medium text-moss">
-                    评分 {compare.score_delta >= 0 ? "+" : ""}
+                <div className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-wider text-slate">
+                  <span>baseline {compare.baseline.version}</span>
+                  <span className="border border-moss/40 px-1.5 py-0.5 text-moss">
+                    score {compare.score_delta >= 0 ? "+" : ""}
                     {compare.score_delta}
                   </span>
                 </div>
               )}
             </div>
-
-            {compareLoading && (
-              <div className="flex items-center justify-center py-16 text-[11px] text-slate">
-                <Loader2 size={16} className="mr-2 animate-spin" />
-                正在对比两个版本…
-              </div>
-            )}
-
-            {!compareLoading && !compare && (
-              <div className="py-14 text-center text-[11px] text-slate">
-                暂无可对比的历史版本。上传一份修订版后即可自动对比。
-              </div>
-            )}
-
-            {compare && (
-              <>
-                <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-center">
-                  <div className="rounded-xl border border-ink/[0.08] bg-white/50 p-4">
-                    <div className="text-[9.5px] uppercase tracking-wider text-slate">当前版本</div>
-                    <div className="mt-1 truncate text-[12px] font-semibold">{compare.current.version}</div>
-                    <div className="mt-2 flex items-center gap-2">
-                      <span className="font-display text-[26px] font-semibold">
-                        {compare.current.risk_score}
-                      </span>
-                      <RiskBadge level={compare.current.risk_level} />
-                    </div>
-                    <div className="mt-1 text-[10px] text-slate">
-                      {compare.current.finding_count} 项风险
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-center justify-center px-3">
-                    <div className="text-[9px] text-slate">评分变化</div>
-                    <div
-                      className={clsx(
-                        "font-display text-[22px] font-semibold",
-                        compare.score_delta >= 0 ? "text-moss" : "text-rust",
-                      )}
-                    >
-                      {compare.score_delta >= 0 ? "+" : ""}
-                      {compare.score_delta}
-                    </div>
-                    <ArrowRight size={15} className="mt-1 text-slate/40" />
-                  </div>
-                  <div className="rounded-xl border border-ink/[0.08] bg-white/50 p-4">
-                    <div className="text-[9.5px] uppercase tracking-wider text-slate">基线版本</div>
-                    <div className="mt-1 truncate text-[12px] font-semibold">{compare.baseline.version}</div>
-                    <div className="mt-2 flex items-center gap-2">
-                      <span className="font-display text-[26px] font-semibold">
-                        {compare.baseline.risk_score}
-                      </span>
-                      <RiskBadge level={compare.baseline.risk_level} />
-                    </div>
-                    <div className="mt-1 text-[10px] text-slate">
-                      {compare.baseline.finding_count} 项风险
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid gap-4 md:grid-cols-3">
-                  {[
-                    {
-                      title: "已解决",
-                      items: compare.resolved,
-                      tone: "text-moss",
-                      dot: "bg-moss",
-                      bg: "bg-moss/[0.04] border-moss/15",
-                    },
-                    {
-                      title: "仍存在",
-                      items: compare.remaining,
-                      tone: "text-amber",
-                      dot: "bg-amber",
-                      bg: "bg-amber/[0.04] border-amber/15",
-                    },
-                    {
-                      title: "新引入",
-                      items: compare.introduced,
-                      tone: "text-rust",
-                      dot: "bg-rust",
-                      bg: "bg-rust/[0.035] border-rust/15",
-                    },
-                  ].map((group) => (
-                    <div key={group.title} className={clsx("rounded-xl border p-4", group.bg)}>
-                      <div className={clsx("text-[10px] font-semibold", group.tone)}>
-                        {group.title} · {group.items.length}
-                      </div>
-                      <div className="mt-2 space-y-1.5">
-                        {group.items.length === 0 && (
-                          <div className="text-[10px] text-slate/70">无</div>
-                        )}
-                        {group.items.map((item) => (
-                          <div
-                            key={item.rule_id}
-                            className="flex items-start gap-1.5 text-[10.5px] leading-5 text-ink/70"
-                          >
-                            <span className={clsx("mt-2 h-1 w-1 shrink-0 rounded-full", group.dot)} />
-                            {item.title}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
           </div>
+
+          {compareLoading && (
+            <div className="flex items-center justify-center border border-line py-16 text-[10.5px] text-slate">
+              <Loader2 size={14} className="mr-2 animate-spin" />
+              正在对比两个版本…
+            </div>
+          )}
+
+          {!compareLoading && !compare && (
+            <div className="border border-line py-14 text-center text-[10.5px] text-slate">
+              暂无可对比的历史版本。上传一份修订版后即可自动对比。
+            </div>
+          )}
+
+          {compare && (
+            <>
+              <div className="grid border border-line md:grid-cols-[1fr_120px_1fr]">
+                <div className="p-5">
+                  <div className="rule-label">Current version</div>
+                  <div className="mt-1 text-[12px] font-semibold">{compare.current.version}</div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="font-display text-[36px] font-semibold text-moss">
+                      {compare.current.risk_score}
+                    </span>
+                    <span className="font-mono text-[8px] text-slate">/ 100</span>
+                  </div>
+                  <div className="mt-1 text-[9.5px] text-slate">
+                    {compare.current.finding_count} 项风险
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-center justify-center border-y border-line py-4 md:border-x md:border-y-0">
+                  <div className="rule-label">Delta</div>
+                  <div
+                    className={clsx(
+                      "mt-1 font-display text-[26px] font-semibold",
+                      compare.score_delta >= 0 ? "text-moss" : "text-seal",
+                    )}
+                  >
+                    {compare.score_delta >= 0 ? "+" : ""}
+                    {compare.score_delta}
+                  </div>
+                  <ArrowRight size={14} className="mt-1 text-slate/40" />
+                </div>
+
+                <div className="p-5">
+                  <div className="rule-label">Baseline</div>
+                  <div className="mt-1 text-[12px] font-semibold">{compare.baseline.version}</div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="font-display text-[36px] font-semibold text-seal">
+                      {compare.baseline.risk_score}
+                    </span>
+                    <span className="font-mono text-[8px] text-slate">/ 100</span>
+                  </div>
+                  <div className="mt-1 text-[9.5px] text-slate">
+                    {compare.baseline.finding_count} 项风险
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-0 border border-line md:grid-cols-3">
+                {[
+                  { title: "已解决", items: compare.resolved, tone: "text-moss", dot: "bg-moss" },
+                  { title: "仍存在", items: compare.remaining, tone: "text-amber", dot: "bg-amber" },
+                  { title: "新引入", items: compare.introduced, tone: "text-seal", dot: "bg-seal" },
+                ].map((group, index) => (
+                  <div
+                    key={group.title}
+                    className={clsx("p-4", index > 0 && "border-t border-line md:border-l md:border-t-0")}
+                  >
+                    <div className={clsx("font-mono text-[8px] uppercase tracking-wider", group.tone)}>
+                      {group.title} · {group.items.length}
+                    </div>
+                    <div className="mt-2 space-y-1.5">
+                      {group.items.length === 0 && <div className="text-[9.5px] text-slate">无</div>}
+                      {group.items.map((item) => (
+                        <div
+                          key={item.rule_id}
+                          className="flex items-start gap-1.5 text-[9.5px] leading-5 text-ink/70"
+                        >
+                          <span className={clsx("mt-2 h-1 w-1 shrink-0", group.dot)} />
+                          {item.title}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-[11px] font-medium text-paper shadow-lift">
+        <div className="fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 border border-ink bg-ink px-3.5 py-2 text-[10.5px] text-paper">
           {toast}
         </div>
       )}
