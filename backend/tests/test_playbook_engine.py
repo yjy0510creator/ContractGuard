@@ -1,4 +1,4 @@
-from app.services.playbook_engine import apply_playbook
+from app.services.playbook_engine import apply_playbook, resolve_contract_type_config
 from app.services.rules import scan_rules
 from app.services.segmenter import split_clauses
 
@@ -46,6 +46,15 @@ def test_custom_rule_pattern_is_executed() -> None:
     )
     assert "PLAYBOOK-01" in {hit.rule.id for hit in hits}
     assert any(item["rule_id"] == "PLAYBOOK-01" and item["action"] == "added" for item in adjustments)
+
+
+def test_contract_type_threshold_override() -> None:
+    config = {
+        "max_payment_days": 60,
+        "contract_type_thresholds": {"采购合同": {"max_payment_days": 90}},
+    }
+    assert resolve_contract_type_config(config, "采购合同")["max_payment_days"] == 90
+    assert resolve_contract_type_config(config, "服务合同")["max_payment_days"] == 60
 
 
 def test_preferred_jurisdiction_suppresses_finding() -> None:

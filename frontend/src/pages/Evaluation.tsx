@@ -87,9 +87,21 @@ export function EvaluationPage() {
 
       <section className="grid grid-cols-2 border-y border-line lg:grid-cols-5">
         {[
-          ["Precision", `${(report.precision * 100).toFixed(1)}%`, "查准率"],
-          ["Recall", `${(report.recall * 100).toFixed(1)}%`, "查全率"],
-          ["F1", `${(report.f1 * 100).toFixed(1)}%`, "调和平均"],
+          [
+            "Precision",
+            `${(report.precision * 100).toFixed(1)}%`,
+            `95% CI ${(report.confidence_intervals.precision[0] * 100).toFixed(1)}–100`,
+          ],
+          [
+            "Recall",
+            `${(report.recall * 100).toFixed(1)}%`,
+            `95% CI ${(report.confidence_intervals.recall[0] * 100).toFixed(1)}–100`,
+          ],
+          [
+            "F1",
+            `${(report.f1 * 100).toFixed(1)}%`,
+            `95% CI ${(report.confidence_intervals.f1[0] * 100).toFixed(1)}–100`,
+          ],
           ["Grounding", `${(report.grounding_coverage * 100).toFixed(1)}%`, "证据可溯源"],
           ["Samples", report.cases, `${report.rules_evaluated} 条规则`],
         ].map(([label, value, note], index) => (
@@ -111,6 +123,19 @@ export function EvaluationPage() {
           </div>
         ))}
       </section>
+
+      <div className="flex flex-wrap items-center gap-4 border-y border-line py-2.5 font-mono text-[8px] uppercase tracking-wider text-slate">
+        <span className="text-ink">Failure attribution</span>
+        <span>FN {report.failure_attribution.false_negative}</span>
+        <span>FP {report.failure_attribution.false_positive}</span>
+        <span>MIXED {report.failure_attribution.mixed}</span>
+        <span className={report.dataset_validation.valid ? "text-moss" : "text-seal"}>
+          Dataset {report.dataset_validation.valid ? "valid" : "invalid"}
+        </span>
+        {report.dataset_validation.warnings.length > 0 && (
+          <span className="text-ochre">{report.dataset_validation.warnings.length} warnings</span>
+        )}
+      </div>
 
       <div className="grid gap-7 xl:grid-cols-[1fr_320px]">
         <div className="space-y-7">

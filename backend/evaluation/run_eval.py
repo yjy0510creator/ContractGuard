@@ -42,9 +42,9 @@ def main() -> None:
 | --- | --- |
 | 样本数 | {report['cases']}（{report['positive_cases']} 正 / {report['negative_cases']} 负） |
 | TP / FP / FN | {report['tp']} / {report['fp']} / {report['fn']} |
-| Precision | {report['precision']:.1%} |
-| Recall | {report['recall']:.1%} |
-| F1 | {report['f1']:.1%} |
+| Precision | {report['precision']:.1%}（95% CI {report['confidence_intervals']['precision'][0]:.1%}–{report['confidence_intervals']['precision'][1]:.1%}） |
+| Recall | {report['recall']:.1%}（95% CI {report['confidence_intervals']['recall'][0]:.1%}–{report['confidence_intervals']['recall'][1]:.1%}） |
+| F1 | {report['f1']:.1%}（95% CI {report['confidence_intervals']['f1'][0]:.1%}–{report['confidence_intervals']['f1'][1]:.1%}） |
 | 证据可溯源率（grounding ≥ 0.55） | {report['grounding_coverage']:.1%} |
 
 ## 分规则结果
@@ -58,6 +58,13 @@ def main() -> None:
 | 样本 | 通过 | 期望 | 预测 |
 | --- | --- | --- | --- |
 {cases_md}
+
+## 失败归因
+
+- False negative：{report['failure_attribution']['false_negative']}
+- False positive：{report['failure_attribution']['false_positive']}
+- Mixed：{report['failure_attribution']['mixed']}
+- 数据校验：{'通过' if report['dataset_validation']['valid'] else '失败'}
 
 ## 误差与边界
 

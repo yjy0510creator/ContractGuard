@@ -75,6 +75,10 @@ def seed_database(db: Session) -> bool:
             "risk_appetite": "balanced",
             "liability_cap_multiple": 1.0,
             "max_payment_days": 60,
+            "contract_type_thresholds": {
+                # 采购合同通常账期更长，单独放宽；其他类型仍用全局阈值。
+                "采购合同": {"max_payment_days": 90}
+            },
             "require_mutual_termination": True,
             "require_ip_ownership": True,
             "preferred_jurisdiction": "乙方所在地",

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..models import AnalysisRun, AuditLog, Clause, Contract, Finding, Playbook
 from .grounding import grounding_score
 from .llm import get_llm
-from .playbook_engine import apply_playbook
+from .playbook_engine import apply_playbook, resolve_contract_type_config
 from .rules import SEVERITY_ORDER, compute_risk, risk_label, scan_rules
 from .segmenter import guess_contract_type, split_clauses
 from .vector_store import index_contract
@@ -64,7 +64,9 @@ def analyze_contract(
     if contract_type in {"", "其他合同"} and segment.title:
         contract.contract_type = guess_contract_type(segment.title, text)
 
-    config = _playbook_config(playbook)
+    config = resolve_contract_type_config(
+        _playbook_config(playbook), contract.contract_type
+    )
     disabled = list(config.get("blocked_clauses", []))
     _notify(progress, "rules", 38, "规则引擎扫描 22 类风险")
     hits = scan_rules(text, segment.clauses, contract.contract_type, disabled)

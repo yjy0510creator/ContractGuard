@@ -133,6 +133,7 @@ export interface PlaybookConfig {
   require_ip_ownership: boolean;
   preferred_jurisdiction: string;
   blocked_clauses: string[];
+  contract_type_thresholds?: Record<string, { max_payment_days?: number; liability_cap_multiple?: number }>;
   custom_rules: { name: string; description: string; pattern?: string; severity: Severity }[];
 }
 
@@ -151,6 +152,9 @@ export interface EvaluationCase {
   expected: string[];
   predicted: string[];
   ok: boolean;
+  failure_type?: "none" | "false_negative" | "false_positive" | "mixed";
+  missing?: string[];
+  extra?: string[];
 }
 
 export interface EvaluationReport {
@@ -167,6 +171,21 @@ export interface EvaluationReport {
   recall: number;
   f1: number;
   grounding_coverage: number;
+  confidence_intervals: {
+    precision: [number, number];
+    recall: [number, number];
+    f1: [number, number];
+  };
+  failure_attribution: {
+    false_negative: number;
+    false_positive: number;
+    mixed: number;
+  };
+  dataset_validation: {
+    valid: boolean;
+    errors: string[];
+    warnings: string[];
+  };
   per_rule: Record<string, { title: string; tp: number; fp: number; fn: number }>;
   details: EvaluationCase[];
 }

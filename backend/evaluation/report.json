@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T14:31:24.269258+00:00",
+  "generated_at": "2026-12-12T14:42:03.371938+00:00",
   "dataset": "synthetic-regression-v1",
   "cases": 22,
   "positive_cases": 15,
@@ -12,6 +12,30 @@
   "recall": 1.0,
   "f1": 1.0,
   "grounding_coverage": 1.0,
+  "confidence_intervals": {
+    "precision": [
+      0.8064,
+      1.0
+    ],
+    "recall": [
+      0.8064,
+      1.0
+    ],
+    "f1": [
+      0.8064,
+      1.0
+    ]
+  },
+  "failure_attribution": {
+    "false_negative": 0,
+    "false_positive": 0,
+    "mixed": 0
+  },
+  "dataset_validation": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  },
   "per_rule": {
     "R-001": {
       "title": "责任范围无上限 / 无限连带责任",
@@ -114,7 +138,10 @@
       "predicted": [
         "R-001"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-002",
@@ -125,7 +152,10 @@
       "predicted": [
         "R-003"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-003",
@@ -136,7 +166,10 @@
       "predicted": [
         "R-004"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-004",
@@ -147,7 +180,10 @@
       "predicted": [
         "R-005"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-005",
@@ -158,7 +194,10 @@
       "predicted": [
         "R-006"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-006",
@@ -169,7 +208,10 @@
       "predicted": [
         "R-007"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-007",
@@ -180,7 +222,10 @@
       "predicted": [
         "R-008"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-008",
@@ -191,7 +236,10 @@
       "predicted": [
         "R-009"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-009",
@@ -204,7 +252,10 @@
         "R-010",
         "R-015"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-010",
@@ -215,7 +266,10 @@
       "predicted": [
         "R-011"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-011",
@@ -226,7 +280,10 @@
       "predicted": [
         "R-012"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-012",
@@ -237,7 +294,10 @@
       "predicted": [
         "R-013"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-013",
@@ -248,7 +308,10 @@
       "predicted": [
         "R-014"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-014",
@@ -259,7 +322,10 @@
       "predicted": [
         "R-015"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-015",
@@ -270,56 +336,80 @@
       "predicted": [
         "R-022"
       ],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-016",
       "text": "乙方累计赔偿责任不超过合同总额的100%，并排除间接损失。",
       "expected": [],
       "predicted": [],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-017",
       "text": "任何一方均可提前30日书面通知解除合同，并按已完成工作量结算。",
       "expected": [],
       "predicted": [],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-018",
       "text": "合同期满前60日，双方应书面确认是否续约；未确认的，合同到期终止。",
       "expected": [],
       "predicted": [],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-019",
       "text": "乙方保留其背景技术、通用组件及工具的知识产权。",
       "expected": [],
       "predicted": [],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-020",
       "text": "因本合同引起的争议，由被告所在地有管辖权的人民法院管辖。",
       "expected": [],
       "predicted": [],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-021",
       "text": "验收标准、功能清单和性能指标以附件一为准。",
       "expected": [],
       "predicted": [],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     },
     {
       "id": "G-022",
       "text": "乙方逾期交付的，每逾期一日按合同总额的万分之五支付违约金，累计不超过合同总额的10%。",
       "expected": [],
       "predicted": [],
-      "ok": true
+      "ok": true,
+      "failure_type": "none",
+      "missing": [],
+      "extra": []
     }
   ]
 }

@@ -70,6 +70,17 @@ def _custom_rule(item: dict[str, Any], index: int) -> Rule | None:
     )
 
 
+def resolve_contract_type_config(config: dict[str, Any], contract_type: str) -> dict[str, Any]:
+    """把合同类型阈值合并到全局 Playbook；类型特定值优先。"""
+    overrides = config.get("contract_type_thresholds", {})
+    if not isinstance(overrides, dict):
+        return config
+    specific = overrides.get(contract_type) or overrides.get("*")
+    if not isinstance(specific, dict):
+        return config
+    return {**config, **specific}
+
+
 def apply_playbook(
     text: str,
     clauses: list[ClauseData],
