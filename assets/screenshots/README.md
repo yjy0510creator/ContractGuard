@@ -16,6 +16,7 @@
 | 10-playbook.png | 审查策略 |
 | 11-report.png | 报告页 |
 | 12-mobile-landing.png | 移动端首页 |
+| 13-precedents.png | 先例库 / 跨合同条款检索 |
 
 生成命令：
 

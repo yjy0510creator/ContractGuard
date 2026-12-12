@@ -164,6 +164,16 @@ export const api = {
     request<SimilarClause[]>(
       `/contracts/${contractId}/similar?clause_id=${clauseId}&limit=${limit}`,
     ),
+  precedents: (q = "", riskLevel = "", limit = 12) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (q) params.set("q", q);
+    if (riskLevel) params.set("risk_level", riskLevel);
+    return request<{
+      query: string;
+      items: SimilarClause[];
+      stats: { clauses: number; contracts: number; high_risk_clauses: number };
+    }>(`/precedents?${params.toString()}`);
+  },
   samples: () =>
     request<
       {

@@ -84,6 +84,20 @@ def test_chat_and_report() -> None:
         assert "不构成正式法律意见" in markdown.text
 
 
+def test_precedent_library() -> None:
+    with _client() as client:
+        headers = _login(client)
+        result = client.get(
+            "/api/precedents", headers=headers, params={"q": "无限责任", "limit": 5}
+        )
+        assert result.status_code == 200, result.text
+        data = result.json()
+        assert data["stats"]["clauses"] > 0
+        assert data["stats"]["contracts"] >= 4
+        assert data["items"]
+        assert data["items"][0]["similarity"] > 0
+
+
 def test_playbook_and_compare() -> None:
     with _client() as client:
         headers = _login(client)

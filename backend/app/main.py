@@ -12,7 +12,7 @@ from . import __version__
 from .config import settings
 from .database import Base, SessionLocal, engine
 from .models import ClauseVector, Contract
-from .routers import auth, contracts, dashboard, playbook, rules
+from .routers import auth, contracts, dashboard, playbook, precedents, rules
 from .schemas import HealthOut
 from .seed import seed_database
 from .services.cache import cache
@@ -72,6 +72,7 @@ app.include_router(contracts.router, prefix=api)
 app.include_router(dashboard.router, prefix=api)
 app.include_router(rules.router, prefix=api)
 app.include_router(playbook.router, prefix=api)
+app.include_router(precedents.router, prefix=api)
 
 
 @app.get(f"{api}/health", response_model=HealthOut)

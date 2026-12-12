@@ -98,6 +98,10 @@
 
 ![版本对比](assets/screenshots/08-detail-compare.png)
 
+### 先例库：跨合同条款检索
+
+![先例库](assets/screenshots/13-precedents.png)
+
 ---
 
 ## 5 分钟演示路线
@@ -329,7 +333,7 @@ ContractGuard/
 ├── codearts/                       # Agent 指令 + 3 个 Skills
 ├── deploy/                         # K8s、CodeArts Pipeline
 ├── docs/                           # 产品 / 架构 / 部署 / 演示 / 商业 / 答辩
-├── assets/screenshots/             # 12 张产品截图（含移动端）
+├── assets/screenshots/             # 13 张产品截图（含先例库、移动端）
 ├── docker-compose.yml
 └── README.md
 ```
@@ -341,7 +345,7 @@ ContractGuard/
 ```bash
 cd backend
 .venv/Scripts/python -m pytest -q
-# 15 passed
+# 16 passed
 
 cd frontend
 npm run build
@@ -383,4 +387,5 @@ npm run build
 ---
 
 > **免责声明**：契约盾输出为基于合同文本的 AI 风险提示，不构成正式法律意见。重大交易请由执业律师结合交易背景复核。
+
 

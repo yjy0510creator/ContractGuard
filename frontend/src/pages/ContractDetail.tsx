@@ -767,7 +767,8 @@ export function ContractDetailPage() {
                             </span>
                           </div>
                           <div className="mt-1 text-[9px] font-medium">
-                            第 {item.clause_index} 条 · {item.heading}
+                            第 {item.clause_index} 条 ·{" "}
+                            {item.heading.replace(/^第[一二三四五六七八九十百零〇\d]+条\s*/, "")}
                           </div>
                           <div className="mt-0.5 line-clamp-2 font-display text-[9px] leading-4 text-ink/60">
                             {item.text}

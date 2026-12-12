@@ -12,6 +12,7 @@ import { ContractDetailPage } from "./pages/ContractDetail";
 import { RulesPage } from "./pages/Rules";
 import { PlaybookPage } from "./pages/Playbook";
 import { ReportPage } from "./pages/Report";
+import { PrecedentsPage } from "./pages/Precedents";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -76,6 +77,7 @@ export default function App() {
           <Route path="contracts/:id/report" element={<ReportPage />} />
           <Route path="rules" element={<RulesPage />} />
           <Route path="playbook" element={<PlaybookPage />} />
+          <Route path="precedents" element={<PrecedentsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -2,11 +2,12 @@ import hashlib
 import logging
 from typing import Any
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from ..models import Clause, ClauseVector, Contract
 from .embeddings import cosine, get_embedder
+from .retrieval import tokenize
 
 logger = logging.getLogger("contractguard.vector")
 
@@ -47,6 +48,14 @@ def index_contract(db: Session, contract: Contract) -> int:
     return len(clauses)
 
 
+def _lexical_overlap(query: str, text: str) -> float:
+    q_tokens = set(tokenize(query, expand=True))
+    if not q_tokens:
+        return 0.0
+    t_tokens = set(tokenize(text))
+    return len(q_tokens & t_tokens) / len(q_tokens)
+
+
 def _rows_to_results(rows) -> list[dict[str, Any]]:
     results = []
     for row in rows:
@@ -61,10 +70,63 @@ def _rows_to_results(rows) -> list[dict[str, Any]]:
                 "text": mapping["text"][:320] + ("…" if len(mapping["text"]) > 320 else ""),
                 "risk_score": mapping["risk_score"],
                 "risk_level": mapping["risk_level"],
-                "similarity": round(float(mapping["similarity"]), 4),
+                "similarity": round(float(mapping.get("similarity", 0.0)), 4),
             }
         )
     return results
+
+
+def recent_precedents(
+    db: Session,
+    user_id: int,
+    limit: int = 12,
+    risk_level: str | None = None,
+) -> list[dict[str, Any]]:
+    stmt = (
+        select(
+            ClauseVector.clause_id,
+            ClauseVector.contract_id,
+            Contract.title.label("contract_title"),
+            Contract.risk_score,
+            Contract.risk_level,
+            Clause.index.label("clause_index"),
+            Clause.heading,
+            Clause.text,
+        )
+        .join(Clause, Clause.id == ClauseVector.clause_id)
+        .join(Contract, Contract.id == ClauseVector.contract_id)
+        .where(ClauseVector.user_id == user_id)
+        .order_by(ClauseVector.created_at.desc())
+        .limit(limit)
+    )
+    if risk_level:
+        stmt = stmt.where(Contract.risk_level == risk_level)
+    return _rows_to_results(db.execute(stmt).all())
+
+
+def precedent_stats(db: Session, user_id: int) -> dict[str, int]:
+    clause_count = db.scalar(
+        select(func.count()).select_from(ClauseVector).where(ClauseVector.user_id == user_id)
+    ) or 0
+    contract_count = db.scalar(
+        select(func.count(func.distinct(ClauseVector.contract_id))).where(
+            ClauseVector.user_id == user_id
+        )
+    ) or 0
+    high_risk_clauses = db.scalar(
+        select(func.count())
+        .select_from(ClauseVector)
+        .join(Contract, Contract.id == ClauseVector.contract_id)
+        .where(
+            ClauseVector.user_id == user_id,
+            Contract.risk_level.in_(["high", "critical"]),
+        )
+    ) or 0
+    return {
+        "clauses": int(clause_count),
+        "contracts": int(contract_count),
+        "high_risk_clauses": int(high_risk_clauses),
+    }
 
 
 def search_similar(
@@ -73,6 +135,7 @@ def search_similar(
     query: str,
     exclude_contract_id: int | None = None,
     limit: int = 5,
+    risk_level: str | None = None,
 ) -> list[dict[str, Any]]:
     embedder = get_embedder()
     vector = embedder.embed([query])[0]
@@ -92,6 +155,7 @@ def search_similar(
             JOIN clauses c ON c.id = cv.clause_id
             JOIN contracts ct ON ct.id = cv.contract_id
             WHERE cv.user_id = :user_id AND cv.contract_id != :exclude
+              AND (:risk IS NULL OR ct.risk_level = :risk)
             ORDER BY cv.embedding <=> CAST(:vec AS vector)
             LIMIT :limit
             """
@@ -102,12 +166,22 @@ def search_similar(
                 "vec": "[" + ",".join(f"{value:.8f}" for value in vector) + "]",
                 "user_id": user_id,
                 "exclude": exclude,
-                "limit": limit,
+                "limit": max(limit * 4, limit),
+                "risk": risk_level,
             },
         ).all()
-        return _rows_to_results(rows)
+        ranked = []
+        for row in rows:
+            mapping = dict(row._mapping)
+            mapping["similarity"] = min(
+                0.99,
+                float(mapping["similarity"]) + 0.45 * _lexical_overlap(query, mapping["text"]),
+            )
+            ranked.append(mapping)
+        ranked.sort(key=lambda item: -item["similarity"])
+        return _rows_to_results(ranked[:limit])
 
-    rows = db.execute(
+    stmt = (
         select(
             ClauseVector.clause_id,
             ClauseVector.contract_id,
@@ -122,13 +196,18 @@ def search_similar(
         .join(Clause, Clause.id == ClauseVector.clause_id)
         .join(Contract, Contract.id == ClauseVector.contract_id)
         .where(ClauseVector.user_id == user_id, ClauseVector.contract_id != exclude)
-    ).all()
+    )
+    if risk_level:
+        stmt = stmt.where(Contract.risk_level == risk_level)
+    rows = db.execute(stmt).all()
     scored = []
     for row in rows:
         mapping = row._mapping
         score = cosine(vector, mapping["embedding"])
-        if score > 0:
-            scored.append((score, mapping))
+        if score <= 0:
+            continue
+        hybrid = min(0.99, score + 0.45 * _lexical_overlap(query, mapping["text"]))
+        scored.append((hybrid, mapping))
     scored.sort(key=lambda item: -item[0])
     return _rows_to_results(
         [

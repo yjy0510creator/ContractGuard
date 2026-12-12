@@ -35,5 +35,7 @@
 9. `09-rules.png` 规则库
 10. `10-playbook.png` 审查策略
 11. `11-report.png` 报告
+12. `12-mobile-landing.png` 移动端首页
+13. `13-precedents.png` 先例库 / 跨合同条款检索
 
 `12-mobile-landing.png` 为移动端首页。

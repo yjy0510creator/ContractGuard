@@ -81,6 +81,13 @@ await page.goto(`${base}/app/contracts/1/report`, { waitUntil: "networkidle" });
 await page.waitForSelector("text=合同风险审查报告");
 await shot("11-report");
 
+await page.goto(`${base}/app/precedents`, { waitUntil: "networkidle" });
+await page.waitForSelector("text=先例库");
+await page.locator('input[placeholder*="无限责任"]').fill("无限责任");
+await page.getByRole("button", { name: /检索先例/ }).click();
+await page.waitForTimeout(900);
+await shot("13-precedents");
+
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${base}/`, { waitUntil: "networkidle" });
 await shot("12-mobile-landing");
