@@ -76,6 +76,10 @@
 | **审查留痕** | 审查引擎、模型、耗时、规则命中、报告编号全部可追溯 |
 | **华为云原生** | MaaS + RDS PostgreSQL + Redis + OBS + CCE + CodeArts |
 
+### 设计语言
+
+法律文书 / 编辑部风：墨黑 `#111315`、骨白 `#F4F1EA`、朱砂 `#C53B2C`，以印章 Logo、hairline 分隔线、文档正文 + 右侧批注呈现审查工作台，而不是通用的圆角卡片后台。
+
 ### 风险审查工作台
 
 ![风险审查工作台](assets/screenshots/05-detail-risks.png)
