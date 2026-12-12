@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { ChevronDown, Search } from "lucide-react";
 import { api } from "../lib/api";
 import type { Rule, Severity } from "../lib/types";
-import { severityLabels } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 
 const severities: (Severity | "all")[] = ["all", "critical", "high", "medium", "low"];
 
@@ -15,29 +15,33 @@ const severityStyle: Record<Severity, string> = {
 };
 
 export function RulesPage() {
+  const { lang, t } = useI18n();
+  const allLabel = lang === "en" ? "All" : "全部";
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
-  const [category, setCategory] = useState("全部");
+  const [category, setCategory] = useState(allLabel);
   const [severity, setSeverity] = useState<Severity | "all">("all");
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
 
   useEffect(() => {
+    setLoading(true);
+    setCategory(allLabel);
     api
-      .rules()
+      .rules(lang)
       .then(setRules)
       .finally(() => setLoading(false));
-  }, []);
+  }, [lang]);
 
   const categories = useMemo(() => {
     const set = new Set(rules.map((rule) => rule.category));
-    return ["全部", ...Array.from(set)];
+    return [allLabel, ...Array.from(set)];
   }, [rules]);
 
   const visible = useMemo(() => {
     const keyword = query.trim().toLowerCase();
     return rules.filter((rule) => {
-      if (category !== "全部" && rule.category !== category) return false;
+      if (category !== allLabel && rule.category !== category) return false;
       if (severity !== "all" && rule.severity !== severity) return false;
       if (keyword) {
         const haystack = `${rule.title} ${rule.description} ${rule.tags.join(" ")}`.toLowerCase();
@@ -45,7 +49,7 @@ export function RulesPage() {
       }
       return true;
     });
-  }, [rules, category, severity, query]);
+  }, [rules, category, severity, query, allLabel]);
 
   const counts = useMemo(
     () => ({
@@ -62,18 +66,20 @@ export function RulesPage() {
         <div>
           <div className="rule-label">Rule library / v1.0</div>
           <h1 className="mt-2 font-display text-[32px] font-semibold tracking-[-0.03em] sm:text-[38px]">
-            风险规则
+            {lang === "en" ? "Risk rules" : "风险规则"}
           </h1>
           <p className="mt-1.5 text-[11.5px] text-slate">
-            规则负责“查得全、说得清”，模型负责“看得懂、谈得动”。
+            {lang === "en"
+              ? "Rules make the review complete and explainable; the model makes it readable and negotiable."
+              : "规则负责“查得全、说得清”，模型负责“看得懂、谈得动”。"}
           </p>
         </div>
         <div className="flex divide-x divide-line border-y border-line">
           {[
-            ["规则", rules.length],
-            ["类别", counts.categories],
-            ["极高", counts.critical],
-            ["高", counts.high],
+            [lang === "en" ? "Rules" : "规则", rules.length],
+            [lang === "en" ? "Categories" : "类别", counts.categories],
+            [lang === "en" ? "Critical" : "极高", counts.critical],
+            [lang === "en" ? "High" : "高", counts.high],
           ].map(([label, value]) => (
             <div key={String(label)} className="px-4 py-2.5 first:pl-0 last:pr-0">
               <div className="font-mono text-[7.5px] uppercase tracking-wider text-slate">{label}</div>
@@ -102,7 +108,7 @@ export function RulesPage() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="font-mono text-[8px] uppercase tracking-wider text-slate">
-            {visible.length} rules
+            {visible.length} {lang === "en" ? "rules" : "条规则"}
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1">
@@ -115,7 +121,7 @@ export function RulesPage() {
                     severity === item ? "bg-ink text-paper" : "text-slate hover:text-ink",
                   )}
                 >
-                  {item === "all" ? "全部" : severityLabels[item]}
+                  {item === "all" ? allLabel : t(`risk.${item}`)}
                 </button>
               ))}
             </div>
@@ -127,7 +133,7 @@ export function RulesPage() {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索规则"
+                placeholder={lang === "en" ? "Search rules" : "搜索规则"}
                 className="w-36 border border-line bg-paper-3 py-1.5 pl-6 pr-2 text-[9.5px] outline-none focus:border-ink"
               />
             </div>
@@ -145,9 +151,9 @@ export function RulesPage() {
         <div className="border border-line">
           <div className="hidden grid-cols-[56px_1fr_110px_90px_24px] border-b border-line bg-paper-2/50 px-4 py-2.5 font-mono text-[7.5px] uppercase tracking-[0.14em] text-slate md:grid">
             <span>ID</span>
-            <span>Rule</span>
-            <span>Category</span>
-            <span>Severity</span>
+            <span>{lang === "en" ? "Rule" : "规则"}</span>
+            <span>{lang === "en" ? "Category" : "类别"}</span>
+            <span>{lang === "en" ? "Severity" : "等级"}</span>
             <span />
           </div>
           <div className="divide-y divide-line/70">
@@ -181,7 +187,7 @@ export function RulesPage() {
                           severityStyle[rule.severity],
                         )}
                       >
-                        {severityLabels[rule.severity]}
+                        {t(`risk.${rule.severity}`)}
                       </span>
                     </span>
                     <ChevronDown
@@ -193,15 +199,15 @@ export function RulesPage() {
                   {open && (
                     <div className="grid gap-5 border-t border-line/60 bg-paper/50 px-4 py-4 md:grid-cols-3 md:pl-[72px]">
                       <div>
-                        <div className="rule-label text-moss">建议修订</div>
+                        <div className="rule-label text-moss">{t("detail.suggestion")}</div>
                         <p className="mt-1.5 text-[9.5px] leading-5 text-ink/65">{rule.suggestion}</p>
                       </div>
                       <div>
-                        <div className="rule-label">谈判话术</div>
+                        <div className="rule-label">{t("detail.negotiation")}</div>
                         <p className="mt-1.5 text-[9.5px] leading-5 text-ink/65">{rule.negotiation}</p>
                       </div>
                       <div>
-                        <div className="rule-label text-seal">让步底线</div>
+                        <div className="rule-label text-seal">{t("detail.fallback")}</div>
                         <p className="mt-1.5 text-[9.5px] leading-5 text-ink/65">{rule.fallback}</p>
                         <div className="mt-2 font-mono text-[7.5px] text-slate">
                           {rule.legal_basis || "—"}
@@ -218,10 +224,12 @@ export function RulesPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-3">
         <div className="text-[10px] text-slate">
-          想让规则更贴合业务？在审查策略中调整风险偏好与禁用条款。
+          {lang === "en"
+            ? "Want rules that fit your business? Adjust risk appetite and disabled clauses in the playbook."
+            : "想让规则更贴合业务？在审查策略中调整风险偏好与禁用条款。"}
         </div>
         <a href="/app/playbook" className="btn-ghost !py-1.5 text-[10px]">
-          配置审查策略
+          {lang === "en" ? "Configure playbook" : "配置审查策略"}
         </a>
       </div>
     </div>

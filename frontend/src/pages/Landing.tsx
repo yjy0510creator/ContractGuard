@@ -8,6 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "../components/Logo";
+import { LanguageToggle, useI18n } from "../lib/i18n";
 
 const proof = [
   ["22", "条审查规则"],
@@ -260,6 +261,7 @@ function WorkbenchPreview() {
 }
 
 export function Landing() {
+  const { lang } = useI18n();
   return (
     <div className="min-h-screen bg-paper">
       <header className="sticky top-0 z-50 border-b border-line bg-paper/92 backdrop-blur">
@@ -269,24 +271,25 @@ export function Landing() {
           </Link>
           <nav className="hidden items-center gap-8 text-[11px] text-slate md:flex">
             <a href="#problem" className="transition hover:text-ink">
-              问题
+              {lang === "en" ? "Problem" : "问题"}
             </a>
             <a href="#method" className="transition hover:text-ink">
-              方法
+              {lang === "en" ? "Method" : "方法"}
             </a>
             <a href="#workbench" className="transition hover:text-ink">
-              审阅台
+              {lang === "en" ? "Workbench" : "审阅台"}
             </a>
             <a href="#cloud" className="transition hover:text-ink">
-              华为云
+              {lang === "en" ? "Huawei Cloud" : "华为云"}
             </a>
           </nav>
           <div className="flex items-center gap-3">
+            <LanguageToggle compact />
             <Link to="/app" className="hidden font-mono text-[9px] uppercase tracking-wider text-slate sm:block">
-              进入审查台
+              {lang === "en" ? "Open workbench" : "进入审查台"}
             </Link>
             <Link to="/app" className="btn-seal !px-4 !py-2">
-              免费试用
+              {lang === "en" ? "Try free" : "免费试用"}
               <ArrowUpRight size={13} />
             </Link>
           </div>
@@ -307,27 +310,42 @@ export function Landing() {
               </div>
 
               <h1 className="mt-8 font-display text-[46px] font-semibold leading-[1.18] tracking-[-0.03em] sm:text-[58px] lg:text-[66px]">
-                让每一份合同，
-                <br />
-                都有人
-                <span className="relative inline-block px-1 text-seal">
-                  替你较真
-                  <span className="absolute inset-x-0 bottom-0.5 -z-0 h-px bg-seal/50" />
-                </span>
+                {lang === "en" ? (
+                  <>
+                    Every contract
+                    <br />
+                    deserves someone
+                    <span className="relative inline-block px-1 text-seal">
+                      on your side
+                      <span className="absolute inset-x-0 bottom-0.5 -z-0 h-px bg-seal/50" />
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    让每一份合同，
+                    <br />
+                    都有人
+                    <span className="relative inline-block px-1 text-seal">
+                      替你较真
+                      <span className="absolute inset-x-0 bottom-0.5 -z-0 h-px bg-seal/50" />
+                    </span>
+                  </>
+                )}
               </h1>
 
               <p className="mt-7 max-w-[500px] text-[13.5px] leading-7 text-slate">
-                面向中小企业的 AI 合同风险管家。上传合同，90 秒内拿到条款级风险清单、
-                可落地的修订建议与谈判话术——不是替你聊两句，而是帮你把合同改到能签。
+                {lang === "en"
+                  ? "An AI contract risk manager for small businesses. Upload a contract and get clause-level risks, actionable redlines and negotiation notes in about 90 seconds — not just chat, but a contract you can actually sign."
+                  : "面向中小企业的 AI 合同风险管家。上传合同，90 秒内拿到条款级风险清单、可落地的修订建议与谈判话术——不是替你聊两句，而是帮你把合同改到能签。"}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link to="/app" className="btn-seal !px-5 !py-3 text-[12.5px]">
-                  免费审查一份合同
+                  {lang === "en" ? "Review a contract free" : "免费审查一份合同"}
                   <ArrowRight size={15} />
                 </Link>
                 <a href="#workbench" className="btn-ghost !px-5 !py-3 text-[12.5px]">
-                  看它怎么工作
+                  {lang === "en" ? "See how it works" : "看它怎么工作"}
                 </a>
               </div>
 
@@ -336,7 +354,13 @@ export function Landing() {
                   <div key={label}>
                     <div className="font-display text-[18px] font-semibold">{value}</div>
                     <div className="mt-0.5 font-mono text-[8px] uppercase tracking-wider text-slate">
-                      {label}
+                      {lang === "en"
+                        ? label
+                            .replace("条审查规则", "review rules")
+                            .replace("类高频风险", "risk categories")
+                            .replace("单份合同初筛", "first-pass review")
+                            .replace("开源协议", "open source")
+                        : label}
                     </div>
                   </div>
                 ))}
@@ -633,7 +657,7 @@ export function Landing() {
               </p>
             </div>
             <Link to="/app" className="btn-primary shrink-0 !px-6 !py-3.5 text-[12.5px]">
-              进入审查台
+              {lang === "en" ? "Open workbench" : "进入审查台"}
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -644,11 +668,17 @@ export function Landing() {
         <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-4 px-5 text-[10px] text-slate sm:flex-row sm:items-center lg:px-8">
           <div className="flex items-center gap-4">
             <Logo compact />
-            <span>契约盾 ContractGuard · 第十一届华为 ICT 大赛参赛作品</span>
+            <span>
+              {lang === "en"
+                ? "ContractGuard · 11th Huawei ICT Competition entry"
+                : "契约盾 ContractGuard · 第十一届华为 ICT 大赛参赛作品"}
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-4 font-mono text-[8px] uppercase tracking-wider">
             <span>Apache-2.0</span>
-            <span className="text-seal">不构成正式法律意见</span>
+            <span className="text-seal">
+              {lang === "en" ? "Not formal legal advice" : "不构成正式法律意见"}
+            </span>
           </div>
         </div>
       </footer>

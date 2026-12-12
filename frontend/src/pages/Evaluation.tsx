@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { Check, Loader2, RefreshCw, X } from "lucide-react";
 import { api } from "../lib/api";
+import { useI18n } from "../lib/i18n";
 import type { EvaluationReport } from "../lib/types";
 import { formatDateTime } from "../lib/format";
 
 export function EvaluationPage() {
+  const { lang } = useI18n();
   const [report, setReport] = useState<EvaluationReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
@@ -61,15 +63,17 @@ export function EvaluationPage() {
         <div>
           <div className="rule-label">Evaluation / {report.dataset}</div>
           <h1 className="mt-2 font-display text-[32px] font-semibold tracking-[-0.03em] sm:text-[38px]">
-            评估看板
+            {lang === "en" ? "Evaluation" : "评估看板"}
           </h1>
           <p className="mt-1.5 text-[11.5px] text-slate">
-            规则回归指标、失败样本与误差边界。不是“模型自评”，是可复现的标注集评估。
+            {lang === "en"
+              ? "Rule regression metrics, failure cases and error boundaries — a reproducible labeled-set evaluation, not model self-scoring."
+              : "规则回归指标、失败样本与误差边界。不是“模型自评”，是可复现的标注集评估。"}
           </p>
         </div>
         <button onClick={run} disabled={running} className="btn-ghost">
           {running ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
-          运行评估
+          {lang === "en" ? "Run evaluation" : "运行评估"}
         </button>
       </div>
 
@@ -78,10 +82,22 @@ export function EvaluationPage() {
           Dataset disclaimer
         </div>
         <p className="mt-1 text-[10.5px] leading-5 text-ink/70">
-          当前是 <strong className="font-medium">{report.cases} 条合成条款的回归集</strong>
-          （{report.positive_cases} 正 / {report.negative_cases} 负），用于回归与误差分析，
-          <strong className="font-medium">不代表真实合同上的准确率</strong>。真实回标需替换
-          `backend/evaluation/gold.json`，接口和看板无需改动。
+          {lang === "en" ? (
+            <>
+              This is a <strong className="font-medium">{report.cases}-case synthetic regression set</strong>{" "}
+              ({report.positive_cases} positive / {report.negative_cases} negative) for regression and error
+              analysis. It <strong className="font-medium">does not represent real-contract accuracy</strong>.
+              Real labels only require replacing <code className="font-mono text-[8px]">backend/evaluation/gold.json</code>;
+              the API and dashboard stay unchanged.
+            </>
+          ) : (
+            <>
+              当前是 <strong className="font-medium">{report.cases} 条合成条款的回归集</strong>
+              （{report.positive_cases} 正 / {report.negative_cases} 负），用于回归与误差分析，
+              <strong className="font-medium">不代表真实合同上的准确率</strong>。真实回标需替换
+              `backend/evaluation/gold.json`，接口和看板无需改动。
+            </>
+          )}
         </p>
       </div>
 
@@ -193,7 +209,7 @@ export function EvaluationPage() {
                   onlyFailed ? "text-seal" : "text-slate hover:text-ink",
                 )}
               >
-                只看失败
+                {lang === "en" ? "Failures only" : "只看失败"}
               </button>
             </div>
 
@@ -248,7 +264,9 @@ export function EvaluationPage() {
                 </div>
               ))}
               {cases.length === 0 && (
-                <div className="px-3 py-8 text-center text-[10px] text-slate">没有失败样本</div>
+                <div className="px-3 py-8 text-center text-[10px] text-slate">
+                  {lang === "en" ? "No failure cases" : "没有失败样本"}
+                </div>
               )}
             </div>
             {!showAll && report.details.length > 10 && (
@@ -256,7 +274,7 @@ export function EvaluationPage() {
                 onClick={() => setShowAll(true)}
                 className="mt-2 font-mono text-[8px] uppercase tracking-wider text-slate hover:text-ink"
               >
-                展开全部 {report.details.length} 条
+                {lang === "en" ? `Show all ${report.details.length}` : `展开全部 ${report.details.length} 条`}
               </button>
             )}
           </section>
@@ -266,11 +284,13 @@ export function EvaluationPage() {
           <div className="border border-line bg-paper-3 p-4">
             <div className="rule-label">Real-world labels</div>
             <p className="mt-2 text-[10px] leading-5 text-slate">
-              真实回标不是“再跑一遍模型”，而是准备脱敏合同 + 律师标注，替换
+              {lang === "en"
+                ? "Real-world labels are not another model run: prepare redacted contracts plus lawyer labels, replace "
+                : "真实回标不是“再跑一遍模型”，而是准备脱敏合同 + 律师标注，替换 "}
               <code className="mx-1 bg-ink/[0.05] px-1 py-0.5 font-mono text-[8px]">
                 evaluation/gold.json
               </code>
-              ，再运行同一套评估。
+              {lang === "en" ? " and run the same evaluation." : "，再运行同一套评估。"}
             </p>
             <pre className="mt-3 overflow-x-auto bg-ink px-3 py-2.5 font-mono text-[7.5px] leading-5 text-paper/70">
 {`[
@@ -290,8 +310,9 @@ export function EvaluationPage() {
           <div className="border-l-2 border-seal pl-3">
             <div className="rule-label text-seal">Interpretation</div>
             <p className="mt-1.5 text-[9.5px] leading-5 text-slate">
-              高 Precision 说明误报少；高 Recall 说明漏报少；Grounding 说明每条风险能否指回原文。
-              三个指标必须一起看，不能用一个“准确率”概括。
+              {lang === "en"
+                ? "High precision means fewer false positives; high recall means fewer misses; grounding means every risk can be traced to the text. Read all three together."
+                : "高 Precision 说明误报少；高 Recall 说明漏报少；Grounding 说明每条风险能否指回原文。三个指标必须一起看，不能用一个“准确率”概括。"}
             </p>
           </div>
 

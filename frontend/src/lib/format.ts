@@ -48,11 +48,15 @@ function parseDate(value: string): Date {
   return new Date(normalized);
 }
 
+function uiLocale(): string {
+  return localStorage.getItem("cg_lang") === "en" ? "en-US" : "zh-CN";
+}
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
   const date = parseDate(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat(uiLocale(), {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -63,7 +67,7 @@ export function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   const date = parseDate(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat(uiLocale(), {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -75,14 +79,15 @@ export function relativeTime(value: string | null | undefined): string {
   if (!value) return "—";
   const date = parseDate(value).getTime();
   if (Number.isNaN(date)) return "—";
+  const english = localStorage.getItem("cg_lang") === "en";
   const diff = Date.now() - date;
   const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 1) return english ? "just now" : "刚刚";
+  if (minutes < 60) return english ? `${minutes} min ago` : `${minutes} 分钟前`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
+  if (hours < 24) return english ? `${hours} h ago` : `${hours} 小时前`;
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days} 天前`;
+  if (days < 30) return english ? `${days} d ago` : `${days} 天前`;
   return formatDate(value);
 }
 

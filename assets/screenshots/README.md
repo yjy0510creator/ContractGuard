@@ -21,6 +21,8 @@
 | 15-english-contract.png | 英文合同审阅 / English rule pack |
 | 16-dashboard-en.png | 英文界面 / Review desk |
 | 17-detail-en.png | 英文界面 / Contract review |
+| 18-rules-en.png | 英文界面 / Risk rules |
+| 19-playbook-en.png | 英文界面 / Review playbook |
 
 生成命令：
 

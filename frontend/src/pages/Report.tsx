@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Download, Loader2, Printer, ShieldAlert } from "lucid
 import { api } from "../lib/api";
 import type { ContractDetail, Finding, Severity } from "../lib/types";
 import { Logo } from "../components/Logo";
+import { useI18n } from "../lib/i18n";
 import {
   clauseLabel,
   clauseRef,
@@ -21,17 +22,19 @@ const severityStyle: Record<Severity, string> = {
 };
 
 function Sev({ severity }: { severity: Severity }) {
+  const { t } = useI18n();
   return (
     <span
       className={`inline-flex border px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-wider ${severityStyle[severity]}`}
     >
-      {severityLabels[severity]}
+      {t(`risk.${severity}`)}
     </span>
   );
 }
 
 export function ReportPage() {
   const { id } = useParams();
+  const { lang } = useI18n();
   const contractId = Number(id);
   const [contract, setContract] = useState<ContractDetail | null>(null);
   const [markdown, setMarkdown] = useState("");
@@ -54,7 +57,9 @@ export function ReportPage() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `契约盾-${contract?.title ?? "合同"}-审查报告.md`;
+    anchor.download = lang === "en"
+      ? `ContractGuard-${contract?.title ?? "contract"}-review.md`
+      : `契约盾-${contract?.title ?? "合同"}-审查报告.md`;
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -71,10 +76,12 @@ export function ReportPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-paper px-6 text-center">
         <ShieldAlert size={24} className="text-seal" />
-        <h1 className="mt-3 font-display text-xl font-semibold">报告加载失败</h1>
+        <h1 className="mt-3 font-display text-xl font-semibold">
+          {lang === "en" ? "Failed to load report" : "报告加载失败"}
+        </h1>
         <p className="mt-2 text-[11.5px] text-slate">{error}</p>
         <Link to="/app/contracts" className="btn-primary mt-5">
-          返回列表
+          {lang === "en" ? "Back to contracts" : "返回列表"}
         </Link>
       </div>
     );
@@ -113,11 +120,11 @@ export function ReportPage() {
           <div className="flex items-center gap-2">
             <button onClick={download} className="btn-ghost !py-1.5 text-[10.5px]">
               <Download size={12} />
-              下载 Markdown
+              {lang === "en" ? "Download Markdown" : "下载 Markdown"}
             </button>
             <button onClick={() => window.print()} className="btn-primary !py-1.5 text-[10.5px]">
               <Printer size={12} />
-              打印 / PDF
+              {lang === "en" ? "Print / PDF" : "打印 / PDF"}
             </button>
           </div>
         </div>
@@ -132,7 +139,7 @@ export function ReportPage() {
                 Contract risk review
               </div>
               <h1 className="mt-1.5 font-display text-[30px] font-semibold leading-tight tracking-[-0.02em]">
-                合同风险审查报告
+                {lang === "en" ? "Contract risk review" : "合同风险审查报告"}
               </h1>
             </div>
             <div className="text-right">
@@ -150,12 +157,12 @@ export function ReportPage() {
 
           <section className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 border-b border-line pb-5 text-[9.5px] sm:grid-cols-3">
             {[
-              ["合同名称", contract.title],
-              ["相对方", contract.counterparty || "未填写"],
-              ["合同类型", contract.contract_type],
-              ["审查引擎", contract.provider.startsWith("maas") ? "华为云 MaaS" : "规则引擎 + Mock"],
-              ["模型版本", contract.model],
-              ["审查耗时", formatDuration(contract.analysis_ms)],
+              [lang === "en" ? "Contract" : "合同名称", contract.title],
+              [lang === "en" ? "Counterparty" : "相对方", contract.counterparty || (lang === "en" ? "Not provided" : "未填写")],
+              [lang === "en" ? "Type" : "合同类型", contract.contract_type],
+              [lang === "en" ? "Engine" : "审查引擎", contract.provider.startsWith("maas") ? "Huawei Cloud MaaS" : lang === "en" ? "Rules + Mock" : "规则引擎 + Mock"],
+              [lang === "en" ? "Model" : "模型版本", contract.model],
+              [lang === "en" ? "Duration" : "审查耗时", formatDuration(contract.analysis_ms)],
             ].map(([label, value]) => (
               <div key={label}>
                 <div className="font-mono text-[7px] uppercase tracking-wider text-slate">{label}</div>
@@ -174,7 +181,7 @@ export function ReportPage() {
                 <span className="font-mono text-[8px] text-slate">/ 100</span>
               </div>
               <div className={`mt-2 inline-flex border px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider ${riskBorder} ${riskText}`}>
-                {riskLabels[contract.risk_level]}
+                {lang === "en" ? contract.risk_level : riskLabels[contract.risk_level]}
               </div>
             </div>
             <div>
@@ -192,7 +199,9 @@ export function ReportPage() {
           <section className="mt-8">
             <div className="flex items-center gap-3 border-b border-ink/20 pb-2">
               <span className="font-mono text-[9px] text-seal">01</span>
-              <h2 className="font-display text-[18px] font-semibold">核心风险与修订建议</h2>
+              <h2 className="font-display text-[18px] font-semibold">
+                {lang === "en" ? "Key risks and redlines" : "核心风险与修订建议"}
+              </h2>
             </div>
             <div className="mt-2">
               {major.map((finding, index) => {
@@ -211,29 +220,39 @@ export function ReportPage() {
                     </div>
                     <div className="mt-2.5 grid gap-4 sm:grid-cols-2">
                       <div>
-                        <div className="font-mono text-[7px] uppercase tracking-wider text-slate">风险说明</div>
+                        <div className="font-mono text-[7px] uppercase tracking-wider text-slate">
+                          {lang === "en" ? "Risk note" : "风险说明"}
+                        </div>
                         <p className="mt-1 font-display text-[9.5px] leading-5 text-ink/65">
                           {finding.description}
                         </p>
                       </div>
                       <div>
-                        <div className="font-mono text-[7px] uppercase tracking-wider text-slate">原文依据</div>
+                        <div className="font-mono text-[7px] uppercase tracking-wider text-slate">
+                          {lang === "en" ? "Contract evidence" : "原文依据"}
+                        </div>
                         <p className="mt-1 border-l border-seal/50 pl-2 font-display text-[9px] leading-5 text-ink/60">
                           “{finding.evidence}”
                         </p>
                       </div>
                     </div>
                     <div className="mt-3 border border-moss/25 bg-moss/[0.035] px-3 py-2.5">
-                      <div className="font-mono text-[7px] uppercase tracking-wider text-moss">建议修订</div>
+                      <div className="font-mono text-[7px] uppercase tracking-wider text-moss">
+                        {lang === "en" ? "Suggested redline" : "建议修订"}
+                      </div>
                       <p className="mt-1 font-display text-[9.5px] leading-5 text-ink/70">{finding.suggestion}</p>
                     </div>
                     <div className="mt-2 grid gap-2 text-[8.5px] leading-5 text-slate sm:grid-cols-2">
                       <p>
-                        <span className="font-medium text-ochre">谈判话术：</span>
+                        <span className="font-medium text-ochre">
+                          {lang === "en" ? "Negotiation: " : "谈判话术："}
+                        </span>
                         {finding.negotiation}
                       </p>
                       <p>
-                        <span className="font-medium text-seal">让步底线：</span>
+                        <span className="font-medium text-seal">
+                          {lang === "en" ? "Fallback: " : "让步底线："}
+                        </span>
                         {finding.fallback}
                       </p>
                     </div>

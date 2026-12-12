@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import clsx from "clsx";
 import { ArrowRight, Search } from "lucide-react";
 import { api } from "../lib/api";
+import { useI18n } from "../lib/i18n";
 import type { SimilarClause } from "../lib/types";
 
 const suggestions = ["无限责任", "付款账期", "数据出境", "自动续约", "知识产权"];
@@ -23,6 +24,7 @@ const riskText: Record<string, string> = {
 };
 
 export function PrecedentsPage() {
+  const { lang } = useI18n();
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [risk, setRisk] = useState("");
@@ -57,17 +59,19 @@ export function PrecedentsPage() {
         <div>
           <div className="rule-label">Precedent library / clause assets</div>
           <h1 className="mt-2 font-display text-[32px] font-semibold tracking-[-0.03em] sm:text-[38px]">
-            先例库
+            {lang === "en" ? "Precedent library" : "先例库"}
           </h1>
           <p className="mt-1.5 text-[11.5px] text-slate">
-            搜索公司历史合同里的相似条款，看看以前怎么审、风险最后怎么处理。
+            {lang === "en"
+              ? "Search similar clauses across past contracts and see how they were reviewed."
+              : "搜索公司历史合同里的相似条款，看看以前怎么审、风险最后怎么处理。"}
           </p>
         </div>
         <div className="flex divide-x divide-line border-y border-line">
           {[
-            ["条款", stats.clauses],
-            ["合同", stats.contracts],
-            ["高风险条款", stats.high_risk_clauses],
+            [lang === "en" ? "Clauses" : "条款", stats.clauses],
+            [lang === "en" ? "Contracts" : "合同", stats.contracts],
+            [lang === "en" ? "High-risk clauses" : "高风险条款", stats.high_risk_clauses],
           ].map(([label, value]) => (
             <div key={String(label)} className="px-4 py-2.5 first:pl-0 last:pr-0">
               <div className="font-mono text-[7.5px] uppercase tracking-wider text-slate">{label}</div>
@@ -87,17 +91,23 @@ export function PrecedentsPage() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="输入条款关键词，例如：无限责任、付款账期、数据出境"
+              placeholder={
+                lang === "en"
+                  ? "Search clauses, e.g. unlimited liability, payment terms, data export"
+                  : "输入条款关键词，例如：无限责任、付款账期、数据出境"
+              }
               className="w-full border border-line bg-paper-3 py-3 pl-9 pr-3 font-display text-[13px] outline-none transition placeholder:font-sans placeholder:text-[10.5px] placeholder:text-slate/55 focus:border-ink"
             />
           </div>
           <button type="submit" className="btn-seal !px-5">
-            检索先例
+            {lang === "en" ? "Search precedents" : "检索先例"}
             <ArrowRight size={13} />
           </button>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[7.5px] uppercase tracking-wider text-slate">Try</span>
+          <span className="font-mono text-[7.5px] uppercase tracking-wider text-slate">
+            {lang === "en" ? "Try" : "试试"}
+          </span>
           {suggestions.map((item) => (
             <button
               key={item}
@@ -135,7 +145,13 @@ export function PrecedentsPage() {
 
       <div className="flex items-center justify-between border-b border-line pb-2">
         <div className="font-mono text-[8px] uppercase tracking-wider text-slate">
-          {submitted ? `Results for “${submitted}”` : "Recently indexed clauses"}
+          {submitted
+            ? lang === "en"
+              ? `Results for “${submitted}”`
+              : `“${submitted}” 的结果`
+            : lang === "en"
+              ? "Recently indexed clauses"
+              : "最近入库条款"}
         </div>
         <div className="font-mono text-[8px] text-slate">{items.length} results</div>
       </div>
@@ -149,16 +165,22 @@ export function PrecedentsPage() {
       ) : items.length === 0 ? (
         <div className="border border-line py-16 text-center">
           <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate">No precedents</div>
-          <h2 className="mt-3 font-display text-[18px] font-semibold">没有找到相似条款</h2>
-          <p className="mt-1 text-[10.5px] text-slate">换个关键词，或先审查一份新合同来建立条款资产。</p>
+          <h2 className="mt-3 font-display text-[18px] font-semibold">
+            {lang === "en" ? "No similar clauses found" : "没有找到相似条款"}
+          </h2>
+          <p className="mt-1 text-[10.5px] text-slate">
+            {lang === "en"
+              ? "Try another keyword, or review a new contract to build the clause library."
+              : "换个关键词，或先审查一份新合同来建立条款资产。"}
+          </p>
         </div>
       ) : (
         <div className="border border-line">
           <div className="hidden grid-cols-[90px_1fr_110px_80px_24px] border-b border-line bg-paper-2/50 px-4 py-2.5 font-mono text-[7.5px] uppercase tracking-[0.14em] text-slate md:grid">
-            <span>{submitted ? "Match" : "Source"}</span>
-            <span>Clause / contract</span>
-            <span>Contract risk</span>
-            <span>Clause</span>
+            <span>{submitted ? (lang === "en" ? "Match" : "匹配") : lang === "en" ? "Source" : "来源"}</span>
+            <span>{lang === "en" ? "Clause / contract" : "条款 / 合同"}</span>
+            <span>{lang === "en" ? "Contract risk" : "合同风险"}</span>
+            <span>{lang === "en" ? "Clause" : "条款号"}</span>
             <span />
           </div>
           <div className="divide-y divide-line/70">
@@ -240,7 +262,9 @@ export function PrecedentsPage() {
       )}
 
       <div className="border-l-2 border-seal pl-3 font-mono text-[8px] uppercase leading-5 tracking-wider text-slate">
-        跨合同检索只覆盖同一用户；相似度来自条款向量，不代表法律结论。
+        {lang === "en"
+          ? "Cross-contract search is limited to the current user; similarity is not a legal conclusion."
+          : "跨合同检索只覆盖同一用户；相似度来自条款向量，不代表法律结论。"}
       </div>
     </div>
   );

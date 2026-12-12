@@ -224,7 +224,7 @@ export const api = {
     }),
   compare: (currentId: number, baselineId: number) =>
     request<CompareResult>(`/contracts/${currentId}/compare/${baselineId}`),
-  rules: () => request<Rule[]>("/rules"),
+  rules: (language = "zh") => request<Rule[]>(`/rules?language=${language}`),
   playbook: () => request<Playbook>("/playbook"),
   updatePlaybook: (payload: {
     name?: string;

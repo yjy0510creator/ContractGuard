@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import type { RiskLevel } from "../lib/types";
-import { riskLabels } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 
 const tones: Record<RiskLevel, { stroke: string; text: string; soft: string }> = {
   critical: { stroke: "#B6472F", text: "text-rust", soft: "bg-rust/10" },
@@ -20,6 +20,7 @@ export function RiskGauge({
   size?: number;
   label?: string;
 }) {
+  const { t } = useI18n();
   const stroke = 10;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -65,11 +66,11 @@ export function RiskGauge({
             tone.text,
           )}
         >
-          {riskLabels[level]}
+          {t(`risk.${level}`)}
         </div>
       </div>
       <span className="sr-only">
-        {label} {score} 分，{riskLabels[level]}
+        {label} {score}, {t(`risk.${level}`)}
       </span>
     </div>
   );

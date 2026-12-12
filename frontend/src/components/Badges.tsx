@@ -1,11 +1,7 @@
 import clsx from "clsx";
 import type { RiskLevel, Severity } from "../lib/types";
-import {
-  levelStyles,
-  riskLabels,
-  severityLabels,
-  severityStyles,
-} from "../lib/format";
+import { levelStyles, severityStyles } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 
 export function SeverityBadge({
   severity,
@@ -14,6 +10,7 @@ export function SeverityBadge({
   severity: Severity;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <span
       className={clsx(
@@ -34,7 +31,7 @@ export function SeverityBadge({
                 : "bg-moss",
         )}
       />
-      {severityLabels[severity]}
+      {t(`risk.${severity}`)}
     </span>
   );
 }
@@ -48,6 +45,7 @@ export function RiskBadge({
   score?: number;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <span
       className={clsx(
@@ -57,17 +55,18 @@ export function RiskBadge({
       )}
     >
       {score !== undefined && <span className="tabular-nums">{score}</span>}
-      <span>{riskLabels[level]}</span>
+      <span>{t(`risk.${level}`)}</span>
     </span>
   );
 }
 
 export function StatusBadge({ status }: { status: string }) {
+  const { t } = useI18n();
   if (status === "completed") {
     return (
       <span className="inline-flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-wider text-moss">
         <span className="h-1.5 w-1.5 bg-moss" />
-        已完成
+        {t("common.completed")}
       </span>
     );
   }
@@ -75,14 +74,14 @@ export function StatusBadge({ status }: { status: string }) {
     return (
       <span className="inline-flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-wider text-seal">
         <span className="h-1.5 w-1.5 bg-seal" />
-        失败
+        {t("common.failed")}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-wider text-amber">
       <span className="h-1.5 w-1.5 animate-pulse bg-amber" />
-      审查中
+      {t("common.analyzing")}
     </span>
   );
 }

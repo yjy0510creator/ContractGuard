@@ -2,34 +2,45 @@ import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { Check, ChevronDown, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
-import type { Playbook, PlaybookConfig, Rule, Severity } from "../lib/types";
+import { useI18n } from "../lib/i18n";
 import { severityLabels } from "../lib/format";
+import type { Playbook, PlaybookConfig, Rule, Severity } from "../lib/types";
 
 const appetites = [
   {
     key: "conservative" as const,
     index: "01",
     title: "保守",
+    enTitle: "Conservative",
     text: "宁可错杀，不可放过。适合高价值、强监管、涉外项目。",
+    enText: "Catch every issue. Best for high-value, regulated or cross-border deals.",
     effect: "风险扣分 +18%",
+    enEffect: "risk penalty +18%",
   },
   {
     key: "balanced" as const,
     index: "02",
     title: "均衡",
+    enTitle: "Balanced",
     text: "风险与效率并重。适合大多数销售、采购与服务合同。",
+    enText: "Balance risk and speed. Best for most sales, purchase and service contracts.",
     effect: "标准评分",
+    enEffect: "standard scoring",
   },
   {
     key: "aggressive" as const,
     index: "03",
     title: "进取",
+    enTitle: "Aggressive",
     text: "优先成单，快速放行。适合标准化、低金额、可替换的合同。",
+    enText: "Prioritize closing. Best for standardized, low-value, replaceable contracts.",
     effect: "风险扣分 -15%",
+    enEffect: "risk penalty -15%",
   },
 ];
 
 export function PlaybookPage() {
+  const { lang } = useI18n();
   const [playbook, setPlaybook] = useState<Playbook | null>(null);
   const [rules, setRules] = useState<Rule[]>([]);
   const [config, setConfig] = useState<PlaybookConfig | null>(null);
@@ -89,9 +100,9 @@ export function PlaybookPage() {
       });
       setPlaybook(updated);
       setConfig(updated.config);
-      showToast("审查策略已保存，将应用于新审查的合同");
+      showToast(lang === "en" ? "Playbook saved; it will apply to new reviews." : "审查策略已保存，将应用于新审查的合同");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "保存失败");
+      showToast(error instanceof Error ? error.message : lang === "en" ? "Save failed" : "保存失败");
     } finally {
       setSaving(false);
     }
@@ -112,15 +123,17 @@ export function PlaybookPage() {
         <div>
           <div className="rule-label">Review playbook / {playbook?.name ?? "Default"}</div>
           <h1 className="mt-2 font-display text-[32px] font-semibold tracking-[-0.03em] sm:text-[38px]">
-            审查策略
+            {lang === "en" ? "Review playbook" : "审查策略"}
           </h1>
           <p className="mt-1.5 text-[11.5px] text-slate">
-            把公司的风险偏好、付款底线和禁用条款，变成一套可执行的审查标准。
+            {lang === "en"
+              ? "Turn risk appetite, payment limits and blocked clauses into an executable review standard."
+              : "把公司的风险偏好、付款底线和禁用条款，变成一套可执行的审查标准。"}
           </p>
         </div>
         <button onClick={save} disabled={saving} className="btn-seal">
           {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
-          保存策略
+          {lang === "en" ? "Save playbook" : "保存策略"}
         </button>
       </div>
 
@@ -152,12 +165,16 @@ export function PlaybookPage() {
                       {active && <span className="h-1.5 w-1.5 bg-seal" />}
                     </div>
                     <div className="mt-3 flex items-baseline gap-2">
-                      <span className="font-display text-[18px] font-semibold">{item.title}</span>
+                      <span className="font-display text-[18px] font-semibold">
+                        {lang === "en" ? item.enTitle : item.title}
+                      </span>
                       <span className="font-mono text-[7.5px] uppercase tracking-wider text-slate">
-                        {item.effect}
+                        {lang === "en" ? item.enEffect : item.effect}
                       </span>
                     </div>
-                    <p className="mt-2 text-[9.5px] leading-5 text-slate">{item.text}</p>
+                    <p className="mt-2 text-[9.5px] leading-5 text-slate">
+                      {lang === "en" ? item.enText : item.text}
+                    </p>
                     {active && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-seal" />}
                   </button>
                 );
@@ -174,9 +191,13 @@ export function PlaybookPage() {
             <div className="mt-3 border border-line">
               <div className="grid gap-4 border-b border-line p-4 sm:grid-cols-[1fr_180px] sm:items-center">
                 <div>
-                  <div className="text-[11px] font-medium">赔偿责任上限</div>
+                  <div className="text-[11px] font-medium">
+                    {lang === "en" ? "Liability cap" : "赔偿责任上限"}
+                  </div>
                   <div className="mt-1 text-[9.5px] text-slate">
-                    低于该倍数的合同，会被标记为保障不足。
+                    {lang === "en"
+                      ? "Contracts below this multiple are flagged as under-protected."
+                      : "低于该倍数的合同，会被标记为保障不足。"}
                   </div>
                 </div>
                 <div>
@@ -199,9 +220,13 @@ export function PlaybookPage() {
 
               <div className="grid gap-4 border-b border-line p-4 sm:grid-cols-[1fr_180px] sm:items-center">
                 <div>
-                  <div className="text-[11px] font-medium">最长可接受付款账期</div>
+                  <div className="text-[11px] font-medium">
+                    {lang === "en" ? "Maximum payment period" : "最长可接受付款账期"}
+                  </div>
                   <div className="mt-1 text-[9.5px] text-slate">
-                    超过该账期的付款条款，会被升级为高风险。
+                    {lang === "en"
+                      ? "Payment terms beyond this period are escalated to high risk."
+                      : "超过该账期的付款条款，会被升级为高风险。"}
                   </div>
                 </div>
                 <div>
@@ -226,13 +251,19 @@ export function PlaybookPage() {
                 {[
                   {
                     key: "require_mutual_termination" as const,
-                    title: "要求对等解除权",
-                    text: "甲方无理由解除时，应结算已完成工作量并支付补偿。",
+                    title: lang === "en" ? "Require mutual termination" : "要求对等解除权",
+                    text:
+                      lang === "en"
+                        ? "If the client terminates without cause, it must pay for work performed."
+                        : "甲方无理由解除时，应结算已完成工作量并支付补偿。",
                   },
                   {
                     key: "require_ip_ownership" as const,
-                    title: "保留背景知识产权",
-                    text: "只转让定制成果，保留通用组件与背景技术。",
+                    title: lang === "en" ? "Retain background IP" : "保留背景知识产权",
+                    text:
+                      lang === "en"
+                        ? "Assign custom deliverables only; retain reusable components and background technology."
+                        : "只转让定制成果，保留通用组件与背景技术。",
                   },
                 ].map((item, index) => (
                   <button
@@ -264,9 +295,13 @@ export function PlaybookPage() {
           {/* Jurisdiction */}
           <section className="grid gap-4 border border-line p-4 sm:grid-cols-[1fr_260px] sm:items-center">
             <div>
-              <div className="text-[11px] font-medium">首选争议管辖地</div>
+              <div className="text-[11px] font-medium">
+                {lang === "en" ? "Preferred jurisdiction" : "首选争议管辖地"}
+              </div>
               <div className="mt-1 text-[9.5px] text-slate">
-                与偏好不一致的管辖条款，会被标记为中等风险。
+                {lang === "en"
+                  ? "Clauses outside the preference are flagged as medium risk."
+                  : "与偏好不一致的管辖条款，会被标记为中等风险。"}
               </div>
             </div>
             <select
@@ -293,7 +328,7 @@ export function PlaybookPage() {
                 onClick={() => setShowBlocked((value) => !value)}
                 className="inline-flex items-center gap-1 font-mono text-[8px] uppercase tracking-wider text-slate hover:text-ink"
               >
-                管理 {blocked.size}
+                {lang === "en" ? `Manage ${blocked.size}` : `管理 ${blocked.size}`}
                 <ChevronDown size={10} className={clsx("transition", showBlocked && "rotate-180")} />
               </button>
             </div>
@@ -344,13 +379,13 @@ export function PlaybookPage() {
                   className="flex items-center gap-3 border-b border-line/70 px-3 py-3 last:border-b-0"
                 >
                   <span className="border border-ochre px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-wider text-ochre">
-                    {severityLabels[rule.severity]}
+                    {lang === "en" ? rule.severity : severityLabels[rule.severity]}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="text-[10px] font-medium">{rule.name}</div>
                     <div className="truncate text-[9px] text-slate">{rule.description}</div>
                     <div className="mt-0.5 truncate font-mono text-[7.5px] text-seal/80">
-                      pattern: {rule.pattern || "未配置"}
+                      pattern: {rule.pattern || (lang === "en" ? "not set" : "未配置")}
                     </div>
                   </div>
                   <button
@@ -366,7 +401,9 @@ export function PlaybookPage() {
                 </div>
               ))}
               {customRules.length === 0 && (
-                <div className="px-3 py-5 text-center text-[9.5px] text-slate">暂无自定义规则</div>
+                <div className="px-3 py-5 text-center text-[9.5px] text-slate">
+                  {lang === "en" ? "No custom rules yet" : "暂无自定义规则"}
+                </div>
               )}
 
               <div className="grid gap-2 border-t border-line bg-paper/50 p-3">
@@ -374,13 +411,17 @@ export function PlaybookPage() {
                   <input
                     value={newRule.name}
                     onChange={(event) => setNewRule({ ...newRule, name: event.target.value })}
-                    placeholder="规则名称"
+                    placeholder={lang === "en" ? "Rule name" : "规则名称"}
                     className="input !py-2 text-[9.5px]"
                   />
                   <input
                     value={newRule.description}
                     onChange={(event) => setNewRule({ ...newRule, description: event.target.value })}
-                    placeholder="检查要求，例如：不得约定数据出境"
+                    placeholder={
+                      lang === "en"
+                        ? "Requirement, e.g. no cross-border data transfer"
+                        : "检查要求，例如：不得约定数据出境"
+                    }
                     className="input !py-2 text-[9.5px]"
                   />
                 </div>
@@ -388,7 +429,11 @@ export function PlaybookPage() {
                   <input
                     value={newRule.pattern}
                     onChange={(event) => setNewRule({ ...newRule, pattern: event.target.value })}
-                    placeholder="匹配正则，例如：境外|出境|跨境传输"
+                    placeholder={
+                      lang === "en"
+                        ? "Regex, e.g. cross-border|offshore|export"
+                        : "匹配正则，例如：境外|出境|跨境传输"
+                    }
                     className="input !py-2 font-mono text-[9px]"
                   />
                   <select
@@ -396,9 +441,9 @@ export function PlaybookPage() {
                     onChange={(event) => setNewRule({ ...newRule, severity: event.target.value as Severity })}
                     className="select !py-2 text-[9.5px]"
                   >
-                    <option value="high">高</option>
-                    <option value="medium">中</option>
-                    <option value="low">低</option>
+                    <option value="high">{lang === "en" ? "High" : "高"}</option>
+                    <option value="medium">{lang === "en" ? "Medium" : "中"}</option>
+                    <option value="low">{lang === "en" ? "Low" : "低"}</option>
                   </select>
                   <button
                     onClick={() => {
@@ -409,7 +454,7 @@ export function PlaybookPage() {
                     className="inline-flex items-center justify-center gap-1 bg-ink px-3 py-2 text-[9.5px] font-medium text-paper transition hover:bg-ink-2"
                   >
                     <Plus size={10} />
-                    添加
+                    {lang === "en" ? "Add" : "添加"}
                   </button>
                 </div>
               </div>
@@ -422,17 +467,20 @@ export function PlaybookPage() {
           <div className="border-b border-line px-4 py-3">
             <div className="rule-label">Playbook preview</div>
             <div className="mt-1 font-display text-[20px] font-semibold">
-              {appetites.find((item) => item.key === config.risk_appetite)?.title}模式
+              {lang === "en"
+                ? appetites.find((item) => item.key === config.risk_appetite)?.enTitle
+                : appetites.find((item) => item.key === config.risk_appetite)?.title}
+              {lang === "en" ? " mode" : "模式"}
             </div>
           </div>
           <div className="space-y-0">
             {[
-              ["启用规则", `${rules.length - blocked.size} / ${rules.length}`],
-              ["责任上限", `${config.liability_cap_multiple.toFixed(1)}× 合同金额`],
-              ["付款账期", `≤ ${config.max_payment_days} 天`],
-              ["对等解除", config.require_mutual_termination ? "要求" : "不强制"],
-              ["背景 IP", config.require_ip_ownership ? "保留" : "可转让"],
-              ["自定义规则", `${customRules.length} 条`],
+              [lang === "en" ? "Enabled rules" : "启用规则", `${rules.length - blocked.size} / ${rules.length}`],
+              [lang === "en" ? "Liability cap" : "责任上限", `${config.liability_cap_multiple.toFixed(1)}× ${lang === "en" ? "fees" : "合同金额"}`],
+              [lang === "en" ? "Payment terms" : "付款账期", `≤ ${config.max_payment_days} ${lang === "en" ? "days" : "天"}`],
+              [lang === "en" ? "Mutual termination" : "对等解除", config.require_mutual_termination ? (lang === "en" ? "required" : "要求") : (lang === "en" ? "optional" : "不强制")],
+              [lang === "en" ? "Background IP" : "背景 IP", config.require_ip_ownership ? (lang === "en" ? "retained" : "保留") : (lang === "en" ? "assignable" : "可转让")],
+              [lang === "en" ? "Custom rules" : "自定义规则", `${customRules.length} ${lang === "en" ? "rules" : "条"}`],
             ].map(([label, value]) => (
               <div
                 key={label}
@@ -445,11 +493,13 @@ export function PlaybookPage() {
           </div>
           <div className="px-4 py-4">
             <p className="text-[9px] leading-4 text-slate">
-              策略越保守，风险评分越低、提示越多。建议先用“均衡”模式跑一批合同，再按业务反馈微调。
+              {lang === "en"
+              ? "The more conservative the playbook, the lower the score and the more warnings. Start with Balanced, then tune with business feedback."
+              : "策略越保守，风险评分越低、提示越多。建议先用“均衡”模式跑一批合同，再按业务反馈微调。"}
             </p>
             <button onClick={save} disabled={saving} className="btn-seal mt-3 w-full">
               {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
-              保存策略
+              {lang === "en" ? "Save playbook" : "保存策略"}
             </button>
           </div>
         </aside>
