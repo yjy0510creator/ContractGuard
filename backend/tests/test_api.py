@@ -84,6 +84,19 @@ def test_chat_and_report() -> None:
         assert "不构成正式法律意见" in markdown.text
 
 
+def test_evaluation_dashboard() -> None:
+    with _client() as client:
+        headers = _login(client)
+        result = client.get("/api/evaluation", headers=headers)
+        assert result.status_code == 200, result.text
+        data = result.json()
+        assert data["cases"] == 22
+        assert data["dataset"] == "synthetic-regression-v1"
+        assert data["precision"] >= 0.9
+        assert data["grounding_coverage"] >= 0.9
+        assert len(data["details"]) == 22
+
+
 def test_precedent_library() -> None:
     with _client() as client:
         headers = _login(client)

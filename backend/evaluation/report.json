@@ -1,6 +1,10 @@
 {
-  "generated_at": "2026-12-12T13:19:37.921897+00:00",
+  "generated_at": "2026-12-12T14:31:24.269258+00:00",
+  "dataset": "synthetic-regression-v1",
   "cases": 22,
+  "positive_cases": 15,
+  "negative_cases": 7,
+  "rules_evaluated": 15,
   "tp": 16,
   "fp": 0,
   "fn": 0,

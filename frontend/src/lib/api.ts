@@ -5,6 +5,7 @@ import type {
   ContractListItem,
   DashboardSummary,
   Finding,
+  EvaluationReport,
   Playbook,
   PlaybookConfig,
   Rule,
@@ -164,6 +165,7 @@ export const api = {
     request<SimilarClause[]>(
       `/contracts/${contractId}/similar?clause_id=${clauseId}&limit=${limit}`,
     ),
+  evaluation: () => request<EvaluationReport>("/evaluation"),
   precedents: (q = "", riskLevel = "", limit = 12) => {
     const params = new URLSearchParams({ limit: String(limit) });
     if (q) params.set("q", q);

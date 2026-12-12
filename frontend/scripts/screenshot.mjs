@@ -88,6 +88,11 @@ await page.getByRole("button", { name: /检索先例/ }).click();
 await page.waitForTimeout(900);
 await shot("13-precedents");
 
+await page.goto(`${base}/app/evaluation`, { waitUntil: "networkidle" });
+await page.waitForSelector("text=评估看板");
+await page.waitForTimeout(700);
+await shot("14-evaluation");
+
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${base}/`, { waitUntil: "networkidle" });
 await shot("12-mobile-landing");

@@ -145,6 +145,32 @@ export interface Playbook {
   updated_at: string;
 }
 
+export interface EvaluationCase {
+  id: string;
+  text: string;
+  expected: string[];
+  predicted: string[];
+  ok: boolean;
+}
+
+export interface EvaluationReport {
+  generated_at: string;
+  dataset: string;
+  cases: number;
+  positive_cases: number;
+  negative_cases: number;
+  rules_evaluated: number;
+  tp: number;
+  fp: number;
+  fn: number;
+  precision: number;
+  recall: number;
+  f1: number;
+  grounding_coverage: number;
+  per_rule: Record<string, { title: string; tp: number; fp: number; fn: number }>;
+  details: EvaluationCase[];
+}
+
 export interface SimilarClause {
   clause_id: number;
   contract_id: number;

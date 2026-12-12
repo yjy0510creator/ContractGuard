@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import clsx from "clsx";
 import {
+  BarChart3,
   Files,
   LayoutDashboard,
   Library,
@@ -21,6 +22,7 @@ const navigation = [
   { to: "/app/rules", label: "风险规则", index: "03", icon: ShieldCheck },
   { to: "/app/playbook", label: "审查策略", index: "04", icon: SlidersHorizontal },
   { to: "/app/precedents", label: "先例库", index: "05", icon: Library },
+  { to: "/app/evaluation", label: "评估看板", index: "06", icon: BarChart3 },
 ];
 
 function pageLabel(pathname: string): string {
@@ -30,6 +32,7 @@ function pageLabel(pathname: string): string {
   if (pathname.startsWith("/app/rules")) return "风险规则";
   if (pathname.startsWith("/app/playbook")) return "审查策略";
   if (pathname.startsWith("/app/precedents")) return "先例库";
+  if (pathname.startsWith("/app/evaluation")) return "评估看板";
   return "审查台";
 }
 
@@ -38,7 +41,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
     <nav className="mt-8 flex-1">
       <div className="mb-3 flex items-center justify-between px-3">
         <span className="rule-label">Workbench</span>
-        <span className="font-mono text-[8px] text-slate/60">05</span>
+        <span className="font-mono text-[8px] text-slate/60">06</span>
       </div>
       <div className="border-t border-line">
         {navigation.map((item) => (
