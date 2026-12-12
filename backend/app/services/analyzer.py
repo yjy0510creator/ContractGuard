@@ -1,6 +1,6 @@
 import time
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 
 from sqlalchemy.orm import Session
 
@@ -23,12 +23,23 @@ def _playbook_config(playbook: Playbook | None) -> dict[str, Any]:
     return playbook.config or {}
 
 
+def _notify(progress: Callable[..., None] | None, stage: str, value: int, message: str) -> None:
+    if progress is None:
+        return
+    try:
+        progress(stage=stage, progress=value, message=message)
+    except Exception:  # noqa: BLE001
+        # 进度上报失败不应影响审查主流程。
+        pass
+
+
 def analyze_contract(
     db: Session,
     contract: Contract,
     playbook: Playbook | None = None,
     provider: str | None = None,
     llm_override=None,
+    progress: Callable[..., None] | None = None,
 ) -> Contract:
     started = time.perf_counter()
     contract.status = "analyzing"
@@ -43,6 +54,7 @@ def analyze_contract(
         db.commit()
         return contract
 
+    _notify(progress, "segmenting", 18, "正在切分条款结构")
     segment = split_clauses(text)
     contract_type = contract.contract_type or guess_contract_type(segment.title, text)
     if contract_type in {"", "其他合同"} and segment.title:
@@ -50,10 +62,12 @@ def analyze_contract(
 
     config = _playbook_config(playbook)
     disabled = list(config.get("blocked_clauses", []))
+    _notify(progress, "rules", 38, "规则引擎扫描 22 类风险")
     hits = scan_rules(text, segment.clauses, contract.contract_type, disabled)
     hits, playbook_adjustments = apply_playbook(text, segment.clauses, hits, config)
     score, level, level_label = compute_risk(hits, config.get("risk_appetite", "balanced"))
 
+    _notify(progress, "llm", 62, "大模型语义复核与解释")
     llm = llm_override or get_llm()
     result = llm.analyze(
         text=text,
@@ -115,6 +129,7 @@ def analyze_contract(
                 target.risk_level = hit.rule.severity
 
     db.flush()
+    _notify(progress, "saving", 88, "正在生成风险报告与审查留痕")
 
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     contract.risk_score = score
@@ -164,6 +179,7 @@ def analyze_contract(
     )
     db.commit()
     db.refresh(contract)
+    _notify(progress, "completed", 100, "审查完成")
     return contract
 
 

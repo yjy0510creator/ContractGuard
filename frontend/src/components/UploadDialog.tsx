@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import clsx from "clsx";
 import { ArrowRight, Check, FileText, Loader2, UploadCloud, X } from "lucide-react";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, streamContractEvents } from "../lib/api";
+import type { AnalysisEvent } from "../lib/api";
 
 const contractTypes = ["服务合同", "采购合同", "开发合同", "保密协议", "劳动合同", "其他合同"];
 
 const stages = [
-  "解析文档结构与条款",
-  "规则引擎扫描 22 类风险",
-  "大模型语义复核与解释",
-  "生成修订建议与谈判话术",
-  "输出风险报告",
+  { key: "segmenting", label: "解析文档结构与条款" },
+  { key: "rules", label: "规则引擎扫描 22 类风险" },
+  { key: "llm", label: "大模型语义复核与解释" },
+  { key: "saving", label: "生成修订建议与谈判话术" },
+  { key: "completed", label: "输出风险报告" },
 ];
 
 interface Sample {
@@ -33,6 +34,7 @@ export function UploadDialog({
 }) {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [title, setTitle] = useState("");
@@ -41,6 +43,7 @@ export function UploadDialog({
   const [samples, setSamples] = useState<Sample[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [stage, setStage] = useState(0);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -49,6 +52,7 @@ export function UploadDialog({
     api.samples().then(setSamples).catch(() => setSamples([]));
     return () => {
       document.body.style.overflow = "";
+      abortRef.current?.abort();
     };
   }, [open]);
 
@@ -60,6 +64,7 @@ export function UploadDialog({
       setError("");
       setSubmitting(false);
       setStage(0);
+      setProgress(0);
     }
   }, [open]);
 
@@ -87,10 +92,20 @@ export function UploadDialog({
     setSubmitting(true);
     setError("");
     setStage(0);
-    const interval = window.setInterval(() => {
-      setStage((value) => Math.min(value + 1, stages.length - 1));
-    }, 560);
+    setProgress(4);
     const started = Date.now();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const terminalState: { current: AnalysisEvent | null } = { current: null };
+
+    const handleEvent = (event: AnalysisEvent) => {
+      const index = stages.findIndex((item) => item.key === event.stage);
+      if (index >= 0) setStage(index);
+      setProgress(typeof event.progress === "number" ? event.progress : 0);
+      if (event.status === "completed" || event.status === "failed") {
+        terminalState.current = event;
+      }
+    };
 
     try {
       const form = new FormData();
@@ -98,18 +113,39 @@ export function UploadDialog({
       form.append("title", title);
       form.append("counterparty", counterparty);
       form.append("contract_type", contractType);
-      const contract = await api.createContract(form);
-      const remaining = 2600 - (Date.now() - started);
+      const job = await api.createContractAsync(form);
+      setProgress(8);
+
+      try {
+        await streamContractEvents(job.contract_id, job.job_id, handleEvent, controller.signal);
+      } catch {
+        // SSE 被代理缓冲/中断时，退回轮询，保证弱网现场也能完成。
+        while (!terminalState.current && Date.now() - started < 120_000) {
+          const state = await api.analysisJob(job.contract_id, job.job_id);
+          handleEvent(state);
+          if (terminalState.current) break;
+          await new Promise((resolve) => setTimeout(resolve, 600));
+        }
+      }
+
+      if (!terminalState.current || terminalState.current.status !== "completed") {
+        throw new Error(
+          terminalState.current?.error || "审查超时，请稍后在合同列表中查看",
+        );
+      }
+
+      const remaining = 2200 - (Date.now() - started);
       if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
       setStage(stages.length - 1);
-      window.clearInterval(interval);
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      setProgress(100);
+      await new Promise((resolve) => setTimeout(resolve, 260));
       onClose();
-      navigate(`/app/contracts/${contract.id}`);
+      navigate(`/app/contracts/${job.contract_id}`);
     } catch (err) {
-      window.clearInterval(interval);
+      controller.abort();
       setSubmitting(false);
       setStage(0);
+      setProgress(0);
       setError(err instanceof ApiError ? err.message : "审查失败，请稍后重试");
     }
   };
@@ -157,10 +193,23 @@ export function UploadDialog({
                 规则引擎与法律大模型并行工作，通常不到 90 秒。
               </p>
 
-              <div className="mt-7 w-full border border-line">
+              <div className="mt-6 w-full">
+                <div className="flex items-center justify-between font-mono text-[8px] uppercase tracking-wider text-slate">
+                  <span>Server-side progress</span>
+                  <span className="text-seal">{progress}%</span>
+                </div>
+                <div className="mt-1.5 h-1 w-full bg-line">
+                  <div
+                    className="h-full bg-seal transition-all duration-500"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-5 w-full border border-line">
                 {stages.map((item, index) => (
                   <div
-                    key={item}
+                    key={item.key}
                     className={clsx(
                       "flex items-center gap-3 border-b border-line/70 px-3.5 py-2.5 text-left text-[10.5px] last:border-b-0",
                       index < stage
@@ -179,7 +228,7 @@ export function UploadDialog({
                         <span className="font-mono text-[8px]">0{index + 1}</span>
                       )}
                     </span>
-                    <span className="flex-1">{item}</span>
+                    <span className="flex-1">{item.label}</span>
                     {index < stage && (
                       <span className="font-mono text-[7.5px] uppercase tracking-wider">done</span>
                     )}

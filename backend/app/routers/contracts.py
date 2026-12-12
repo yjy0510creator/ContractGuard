@@ -1,13 +1,25 @@
+import asyncio
+import json
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import PlainTextResponse
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+)
+from fastapi.responses import PlainTextResponse, StreamingResponse
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..auth import get_current_user
-from ..database import get_db
+from ..database import SessionLocal, get_db
 from ..models import ChatMessage, Clause, Contract, Finding, Playbook, User
 from ..schemas import (
     ChatMessageOut,
@@ -23,6 +35,7 @@ from ..schemas import (
 from ..services.analyzer import analyze_contract, build_report_markdown
 from ..services.cache import cache
 from ..services.diff import align_clauses
+from ..services.job_store import create_job, get_job, update_job
 from ..services.llm import get_llm
 from ..services.parser import ParseError, parse_document
 from ..services.segmenter import guess_contract_type, split_clauses
@@ -124,6 +137,114 @@ def sample_contracts(
     return items
 
 
+def _resolve_playbook(
+    db: Session, user_id: int, playbook_id: int | None
+) -> Playbook | None:
+    if playbook_id:
+        playbook = db.get(Playbook, playbook_id)
+        if playbook is not None and playbook.user_id == user_id:
+            return playbook
+    return db.scalar(
+        select(Playbook).where(
+            Playbook.user_id == user_id, Playbook.is_default.is_(True)
+        )
+    )
+
+
+async def _prepare_upload(
+    file: UploadFile,
+    title: str,
+    counterparty: str,
+    contract_type: str,
+    user: User,
+    db: Session,
+    status: str = "analyzing",
+) -> Contract:
+    content = await file.read()
+    if len(content) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="文件不能超过 20MB")
+    try:
+        parsed = parse_document(file.filename or "contract.txt", content)
+    except ParseError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    saved = save_upload(user.id, file.filename or "contract.txt", content)
+    segment = split_clauses(parsed.text)
+    resolved_title = title.strip() or segment.title or (file.filename or "未命名合同").rsplit(".", 1)[0]
+    resolved_type = contract_type.strip() or guess_contract_type(resolved_title, parsed.text)
+
+    contract = Contract(
+        user_id=user.id,
+        title=resolved_title[:240],
+        counterparty=counterparty.strip(),
+        contract_type=resolved_type,
+        file_name=file.filename or Path(saved).name,
+        file_path=str(saved),
+        raw_text=parsed.text,
+        status=status,
+        source="upload",
+        meta={
+            "pages": parsed.page_count,
+            "kind": parsed.kind,
+            "original_size": len(content),
+        },
+    )
+    db.add(contract)
+    db.commit()
+    db.refresh(contract)
+    return contract
+
+
+def _run_analysis_job(
+    contract_id: int, user_id: int, job_id: str, playbook_id: int | None = None
+) -> None:
+    update_job(
+        job_id,
+        status="running",
+        stage="segmenting",
+        progress=12,
+        message="开始审查",
+    )
+    try:
+        with SessionLocal() as db:
+            contract = db.get(Contract, contract_id)
+            if contract is None:
+                update_job(job_id, status="failed", error="合同不存在", progress=100)
+                return
+            playbook = _resolve_playbook(db, user_id, playbook_id)
+            analyze_contract(
+                db,
+                contract,
+                playbook,
+                progress=lambda **kwargs: update_job(job_id, **kwargs),
+            )
+            cache.delete(f"dashboard:{user_id}")
+            update_job(
+                job_id,
+                status="completed",
+                stage="completed",
+                progress=100,
+                message="审查完成",
+                risk_score=contract.risk_score,
+                finding_count=len(contract.findings),
+            )
+    except Exception as exc:  # noqa: BLE001
+        with SessionLocal() as db:
+            contract = db.get(Contract, contract_id)
+            if contract is not None:
+                contract.status = "failed"
+                contract.summary = f"分析失败：{exc}"
+                db.commit()
+        update_job(
+            job_id,
+            status="failed",
+            stage="failed",
+            progress=100,
+            error=str(exc),
+            message="审查失败",
+        )
+
+
 @router.post("", response_model=ContractDetail, status_code=201)
 async def create_contract(
     file: UploadFile = File(...),
@@ -134,49 +255,10 @@ async def create_contract(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ContractDetail:
-    content = await file.read()
-    if len(content) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="文件不能超过 20MB")
-    try:
-        parsed = parse_document(file.filename or "contract.txt", content)
-    except ParseError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    saved = save_upload(current_user.id, file.filename or "contract.txt", content)
-    segment = split_clauses(parsed.text)
-    resolved_title = title.strip() or segment.title or (file.filename or "未命名合同").rsplit(".", 1)[0]
-    resolved_type = contract_type.strip() or guess_contract_type(resolved_title, parsed.text)
-
-    contract = Contract(
-        user_id=current_user.id,
-        title=resolved_title[:240],
-        counterparty=counterparty.strip(),
-        contract_type=resolved_type,
-        file_name=file.filename or saved.name,
-        file_path=str(saved),
-        raw_text=parsed.text,
-        status="analyzing",
-        source="upload",
-        meta={
-            "pages": parsed.page_count,
-            "kind": parsed.kind,
-            "original_size": len(content),
-        },
+    contract = await _prepare_upload(
+        file, title, counterparty, contract_type, current_user, db
     )
-    db.add(contract)
-    db.flush()
-
-    playbook = None
-    if playbook_id:
-        playbook = db.get(Playbook, playbook_id)
-        if playbook is not None and playbook.user_id != current_user.id:
-            playbook = None
-    if playbook is None:
-        playbook = db.scalar(
-            select(Playbook).where(
-                Playbook.user_id == current_user.id, Playbook.is_default.is_(True)
-            )
-        )
+    playbook = _resolve_playbook(db, current_user.id, playbook_id)
 
     try:
         analyze_contract(db, contract, playbook)
@@ -188,6 +270,87 @@ async def create_contract(
     cache.delete(f"dashboard:{current_user.id}")
     db.refresh(contract)
     return _to_detail(contract)
+
+
+@router.post("/async", status_code=202)
+async def create_contract_async(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    title: str = Form(default=""),
+    counterparty: str = Form(default=""),
+    contract_type: str = Form(default=""),
+    playbook_id: int | None = Form(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    contract = await _prepare_upload(
+        file, title, counterparty, contract_type, current_user, db, status="queued"
+    )
+    job_id = create_job(contract.id, current_user.id)
+    background_tasks.add_task(
+        _run_analysis_job, contract.id, current_user.id, job_id, playbook_id
+    )
+    cache.delete(f"dashboard:{current_user.id}")
+    return {
+        "contract_id": contract.id,
+        "job_id": job_id,
+        "status": "queued",
+    }
+
+
+@router.get("/{contract_id}/job/{job_id}")
+def analysis_job(
+    contract_id: int,
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    _owned(db, contract_id, current_user)
+    state = get_job(job_id)
+    if state is None or state.get("contract_id") != contract_id:
+        raise HTTPException(status_code=404, detail="审查任务不存在或已过期")
+    if state.get("user_id") != current_user.id:
+        raise HTTPException(status_code=404, detail="审查任务不存在或已过期")
+    return state
+
+
+@router.get("/{contract_id}/events")
+async def analysis_events(
+    contract_id: int,
+    job_id: str = Query(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _owned(db, contract_id, current_user)
+    initial = get_job(job_id)
+    if initial is None or initial.get("contract_id") != contract_id:
+        raise HTTPException(status_code=404, detail="审查任务不存在或已过期")
+    if initial.get("user_id") != current_user.id:
+        raise HTTPException(status_code=404, detail="审查任务不存在或已过期")
+
+    async def stream():
+        last: dict | None = None
+        while True:
+            state = get_job(job_id)
+            if state is None:
+                yield 'data: {"status":"failed","error":"任务已过期"}\n\n'
+                break
+            if state != last:
+                yield f"data: {json.dumps(state, ensure_ascii=False)}\n\n"
+                last = state
+            if state.get("status") in {"completed", "failed"}:
+                break
+            await asyncio.sleep(0.45)
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.get("/{contract_id}", response_model=ContractDetail)

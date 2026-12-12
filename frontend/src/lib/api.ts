@@ -98,6 +98,56 @@ export async function ensureDemoSession(): Promise<User> {
   return login("demo@contractguard.cn", "Demo@2026");
 }
 
+export interface AnalysisEvent {
+  status: string;
+  stage: string;
+  progress: number;
+  message: string;
+  error?: string;
+  risk_score?: number;
+  finding_count?: number;
+}
+
+export async function streamContractEvents(
+  contractId: number,
+  jobId: string,
+  onEvent: (event: AnalysisEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const token = getToken();
+  const response = await fetch(
+    `${API_BASE}/contracts/${contractId}/events?job_id=${encodeURIComponent(jobId)}`,
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      signal,
+    },
+  );
+  if (!response.ok || !response.body) {
+    throw new ApiError("无法建立审查进度连接", response.status);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() ?? "";
+    for (const block of blocks) {
+      const dataLine = block
+        .split("\n")
+        .find((line) => line.startsWith("data:"));
+      if (!dataLine) continue;
+      try {
+        onEvent(JSON.parse(dataLine.slice(5).trim()) as AnalysisEvent);
+      } catch {
+        // 忽略单条损坏事件，等待下一条
+      }
+    }
+  }
+}
+
 export const api = {
   me: () => request<User>("/auth/me"),
   dashboard: () => request<DashboardSummary>("/dashboard/summary"),
@@ -123,6 +173,21 @@ export const api = {
     >("/contracts/samples"),
   createContract: (form: FormData) =>
     request<ContractDetail>("/contracts", { method: "POST", body: form }),
+  createContractAsync: (form: FormData) =>
+    request<{ contract_id: number; job_id: string; status: string }>("/contracts/async", {
+      method: "POST",
+      body: form,
+    }),
+  analysisJob: (contractId: number, jobId: string) =>
+    request<{
+      status: string;
+      stage: string;
+      progress: number;
+      message: string;
+      error?: string;
+      risk_score?: number;
+      finding_count?: number;
+    }>(`/contracts/${contractId}/job/${jobId}`),
   reanalyze: (id: number) =>
     request<ContractDetail>(`/contracts/${id}/analyze`, { method: "POST" }),
   report: (id: number) =>

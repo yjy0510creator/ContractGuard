@@ -1,4 +1,4 @@
-﻿# 契约盾 ContractGuard
+# 契约盾 ContractGuard
 
 > 让每一份合同，都有人替你较真。
 
@@ -82,6 +82,7 @@
 - **BM25 条款检索**：合同问答不再用简单关键词计数，改为条款级 BM25 + 法律同义词扩展；引用带 `relevance`、`verified`、`grounding_score`。
 - **条款级语义 diff**：版本对比先按同名条款对齐，再按文本相似度匹配，输出新增 / 删除 / 修改条款，而不是只比较规则 ID。
 - **Playbook 编译器**：责任上限倍数、付款账期、对等解除、背景 IP、首选管辖地、自定义正则规则都会进入分析；抑制 / 降级 / 新增的风险项写入 `meta.playbook_adjustments`，可审计。
+- **异步审查 + SSE**：上传后立即返回 `job_id`，后台线程执行审查；前端通过 SSE 接收真实的 `segmenting / rules / llm / saving / completed` 阶段，断线自动回退轮询，不阻塞其他用户。
 - **规则评估集**：`backend/evaluation/` 提供 22 条人工标注样本，自动计算 precision / recall / F1 / grounding coverage；报告见 [docs/10-技术评估.md](docs/10-技术评估.md)。
 
 ### 设计语言
