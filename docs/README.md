@@ -43,5 +43,6 @@
 17. `17-detail-en.png` 英文界面 / Contract review
 18. `18-rules-en.png` 英文界面 / Risk rules
 19. `19-playbook-en.png` 英文界面 / Review playbook
+20. `20-landing-en.png` 英文界面 / Landing
 
 `12-mobile-landing.png` 为移动端首页。

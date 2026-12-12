@@ -13,7 +13,7 @@ export function RiskGauge({
   score,
   level,
   size = 168,
-  label = "综合风险评分",
+  label,
 }: {
   score: number;
   level: RiskLevel;
@@ -21,6 +21,7 @@ export function RiskGauge({
   label?: string;
 }) {
   const { t } = useI18n();
+  const finalLabel = label ?? t("risk.overall");
   const stroke = 10;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -70,7 +71,7 @@ export function RiskGauge({
         </div>
       </div>
       <span className="sr-only">
-        {label} {score}, {t(`risk.${level}`)}
+        {finalLabel} {score}, {t(`risk.${level}`)}
       </span>
     </div>
   );

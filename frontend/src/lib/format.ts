@@ -109,14 +109,19 @@ export function formatDuration(ms: number | null | undefined): string {
 }
 
 export function clauseRef(clause: { index: number; heading: string } | null | undefined): string {
-  if (!clause || clause.index <= 0) return "合同首部";
-  return `第${clause.index}条`;
+  const english = localStorage.getItem("cg_lang") === "en";
+  if (!clause || clause.index <= 0) return english ? "Preamble" : "合同首部";
+  return english ? `Article ${clause.index}` : `第${clause.index}条`;
 }
 
 export function clauseLabel(clause: { index: number; heading: string } | null | undefined): string {
-  if (!clause || clause.index <= 0) return "合同首部";
+  const english = localStorage.getItem("cg_lang") === "en";
+  if (!clause || clause.index <= 0) return english ? "Preamble" : "合同首部";
   const title = clause.heading
     .replace(/^第[一二三四五六七八九十百零〇\d]+条\s*/, "")
+    .replace(/^(?:ARTICLE|Article)\s+\d+[.:：]?\s*/, "")
     .trim();
-  return title ? `第${clause.index}条 · ${title}` : `第${clause.index}条`;
+  return english
+    ? `Article ${clause.index}${title ? ` · ${title}` : ""}`
+    : `第${clause.index}条${title ? ` · ${title}` : ""}`;
 }

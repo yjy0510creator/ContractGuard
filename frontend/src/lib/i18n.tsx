@@ -94,6 +94,7 @@ const messages: Record<Lang, Record<string, string>> = {
     "risk.high": "高",
     "risk.medium": "中",
     "risk.low": "低",
+    "risk.overall": "综合风险评分",
     "provider.mock": "规则引擎 + Mock",
     "upload.title": "审查一份新合同",
     "upload.subtitle": "上传合同，获得条款级风险清单、修订建议与谈判话术。",
@@ -177,6 +178,10 @@ const messages: Record<Lang, Record<string, string>> = {
     "detail.loadFailed": "合同加载失败",
     "detail.back": "返回合同列表",
     "detail.copyFailed": "复制失败，请手动选择文本",
+    "app.offline": "无法连接审查服务，请确认后端已在 8000 端口启动。",
+    "app.connecting": "正在进入契约盾工作台…",
+    "app.offlineTitle": "审查服务暂未连接",
+    "app.reconnect": "重新连接",
   },
   en: {
     "app.name": "ContractGuard",
@@ -265,6 +270,7 @@ const messages: Record<Lang, Record<string, string>> = {
     "risk.high": "High",
     "risk.medium": "Medium",
     "risk.low": "Low",
+    "risk.overall": "Overall risk score",
     "provider.mock": "Rules + Mock",
     "upload.title": "Review a new contract",
     "upload.subtitle": "Upload a contract to get clause-level risks, redlines and negotiation notes.",
@@ -348,6 +354,10 @@ const messages: Record<Lang, Record<string, string>> = {
     "detail.loadFailed": "Failed to load the contract",
     "detail.back": "Back to contracts",
     "detail.copyFailed": "Copy failed; select the text manually",
+    "app.offline": "Cannot reach the review service. Make sure the backend is running on port 8000.",
+    "app.connecting": "Opening the ContractGuard workbench…",
+    "app.offlineTitle": "Review service is not connected",
+    "app.reconnect": "Reconnect",
   },
 };
 

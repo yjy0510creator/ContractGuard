@@ -215,7 +215,7 @@ export function ReportPage() {
                       <Sev severity={finding.severity} />
                       <h3 className="font-display text-[13px] font-semibold">{finding.title}</h3>
                       <span className="ml-auto font-mono text-[8px] text-slate">
-                        {clause ? clauseLabel(clause) : "全文"}
+                        {clause ? clauseLabel(clause) : lang === "en" ? "Entire contract" : "全文"}
                       </span>
                     </div>
                     <div className="mt-2.5 grid gap-4 sm:grid-cols-2">
@@ -266,15 +266,17 @@ export function ReportPage() {
             <section className="mt-8 break-inside-avoid">
               <div className="flex items-center gap-3 border-b border-ink/20 pb-2">
                 <span className="font-mono text-[9px] text-seal">02</span>
-                <h2 className="font-display text-[18px] font-semibold">其他风险提示</h2>
+                <h2 className="font-display text-[18px] font-semibold">
+                  {lang === "en" ? "Other risks" : "其他风险提示"}
+                </h2>
               </div>
               <table className="mt-3 w-full border-collapse text-left text-[9px]">
                 <thead>
                   <tr className="border-b border-line font-mono text-[7px] uppercase tracking-wider text-slate">
-                    <th className="py-2 pr-2 font-medium">风险项</th>
-                    <th className="px-2 py-2 font-medium">等级</th>
-                    <th className="px-2 py-2 font-medium">位置</th>
-                    <th className="px-2 py-2 font-medium">修订要点</th>
+                    <th className="py-2 pr-2 font-medium">{lang === "en" ? "Risk" : "风险项"}</th>
+                    <th className="px-2 py-2 font-medium">{lang === "en" ? "Severity" : "等级"}</th>
+                    <th className="px-2 py-2 font-medium">{lang === "en" ? "Location" : "位置"}</th>
+                    <th className="px-2 py-2 font-medium">{lang === "en" ? "Redline" : "修订要点"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -285,7 +287,7 @@ export function ReportPage() {
                         <td className="py-2 pr-2 font-medium text-ink/75">{finding.title}</td>
                         <td className="px-2 py-2">{severityLabels[finding.severity]}</td>
                         <td className="whitespace-nowrap px-2 py-2">
-                          {clause ? clauseRef(clause) : "全文"}
+                          {clause ? clauseRef(clause) : lang === "en" ? "Entire contract" : "全文"}
                         </td>
                         <td className="px-2 py-2 text-slate">{finding.suggestion.slice(0, 90)}…</td>
                       </tr>
@@ -299,17 +301,29 @@ export function ReportPage() {
           <section className="mt-8 break-inside-avoid">
             <div className="flex items-center gap-3 border-b border-ink/20 pb-2">
               <span className="font-mono text-[9px] text-seal">03</span>
-              <h2 className="font-display text-[18px] font-semibold">签署前检查清单</h2>
+              <h2 className="font-display text-[18px] font-semibold">
+                {lang === "en" ? "Pre-signing checklist" : "签署前检查清单"}
+              </h2>
             </div>
             <div className="mt-3 grid gap-2 text-[9.5px] sm:grid-cols-2">
-              {[
-                "核对签约主体名称、统一社会信用代码与盖章主体一致",
-                "确认合同金额、税率、发票类型与付款节点",
-                "将双方确认的附件、SOW、SLA 作为合同组成部分",
-                "对高风险条款完成修订并留存版本记录",
-                "确认数据安全与个人信息保护责任边界",
-                "重大合同提交执业律师复核",
-              ].map((item) => (
+              {(lang === "en"
+                ? [
+                    "Verify the contracting entity and signatory authority",
+                    "Confirm fees, taxes, invoicing and payment milestones",
+                    "Attach the agreed SOW, SLA and annexes",
+                    "Complete redlines for high-risk clauses and keep a version record",
+                    "Confirm data security and privacy responsibility boundaries",
+                    "Have material contracts reviewed by qualified counsel",
+                  ]
+                : [
+                    "核对签约主体名称、统一社会信用代码与盖章主体一致",
+                    "确认合同金额、税率、发票类型与付款节点",
+                    "将双方确认的附件、SOW、SLA 作为合同组成部分",
+                    "对高风险条款完成修订并留存版本记录",
+                    "确认数据安全与个人信息保护责任边界",
+                    "重大合同提交执业律师复核",
+                  ]
+              ).map((item) => (
                 <div key={item} className="flex items-start gap-2 border border-line px-2.5 py-2">
                   <span className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center border border-ink/20">
                     <Check size={8} className="text-moss" />
@@ -322,8 +336,9 @@ export function ReportPage() {
 
           <footer className="mt-10 border-t border-ink/20 pt-4 text-[8px] leading-5 text-slate">
             <p>
-              本报告由契约盾 ContractGuard 基于合同文本自动生成，仅为风险提示，不构成正式法律意见。
-              重大交易请由执业律师结合交易背景复核。
+              {lang === "en"
+                ? "This report is generated by ContractGuard from the contract text. It is a risk summary, not formal legal advice. Have material transactions reviewed by qualified counsel in context."
+                : "本报告由契约盾 ContractGuard 基于合同文本自动生成，仅为风险提示，不构成正式法律意见。重大交易请由执业律师结合交易背景复核。"}
             </p>
             <div className="mt-2 flex items-center justify-between">
               <span>

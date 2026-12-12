@@ -38,6 +38,68 @@ const clauses = [
   },
 ];
 
+const clausesEn = [
+  {
+    no: "01",
+    quote: "“The Client may terminate at any time without liability.”",
+    label: "Unilateral termination",
+    consequence: "Committed people, procurement and schedule cannot be recovered.",
+  },
+  {
+    no: "02",
+    quote: "“The Supplier assumes unlimited joint and several liability.”",
+    label: "Unlimited liability",
+    consequence: "One incident can wipe out a year of profit.",
+  },
+  {
+    no: "03",
+    quote: "“All intellectual property in the deliverables belongs to the Client.”",
+    label: "Intellectual property",
+    consequence: "Background technology and reusable components are transferred too.",
+  },
+];
+
+const stepsEn = [
+  {
+    no: "01",
+    title: "Upload a contract",
+    text: "PDF, DOCX or TXT; parse clauses, parties and contract type automatically.",
+  },
+  {
+    no: "02",
+    title: "Dual-engine review",
+    text: "22 rules cover deterministic risks; the legal model handles context and exceptions.",
+  },
+  {
+    no: "03",
+    title: "Get actionable advice",
+    text: "Evidence, redlines, negotiation language and fallback positions — together.",
+  },
+  {
+    no: "04",
+    title: "Revise and compare",
+    text: "V1 vs V2: resolved, remaining and newly introduced risks, with score changes.",
+  },
+];
+
+const compareRowsEn = [
+  ["Clause-level location and citations", false, true],
+  ["Deterministic rules + semantic review", false, true],
+  ["Redlines / negotiation language / fallback", false, true],
+  ["Company-specific review playbook", false, true],
+  ["Version comparison and audit trail", false, true],
+  ["Private deployment / open-source audit", false, true],
+];
+
+const cloudRowsEn = [
+  ["MaaS", "Semantic review, risk explanations, negotiation language", "Intelligence"],
+  ["RDS PostgreSQL", "Contracts, clauses, risks, reviews, audit logs", "Data"],
+  ["Redis (DCS)", "Dashboard cache, Q&A rate limiting", "Data"],
+  ["OBS", "Original files, private bucket + encryption", "Storage"],
+  ["CCE / SWR / ELB", "Containers, image registry, HTTPS ingress", "Runtime"],
+  ["CodeArts", "Agent + Skills + Pipeline, from code to production", "Engineering"],
+];
+
 const steps = [
   {
     no: "01",
@@ -262,6 +324,10 @@ function WorkbenchPreview() {
 
 export function Landing() {
   const { lang } = useI18n();
+  const clauseItems = lang === "en" ? clausesEn : clauses;
+  const stepItems = lang === "en" ? stepsEn : steps;
+  const compareItems = lang === "en" ? compareRowsEn : compareRows;
+  const cloudItems = lang === "en" ? cloudRowsEn : cloudRows;
   return (
     <div className="min-h-screen bg-paper">
       <header className="sticky top-0 z-50 border-b border-line bg-paper/92 backdrop-blur">
@@ -376,12 +442,19 @@ export function Landing() {
         {/* Ledger strip */}
         <section className="border-b border-line bg-paper-2">
           <div className="mx-auto grid max-w-[1280px] grid-cols-1 divide-y divide-line px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:px-8">
-            {[
-              ["20 项", "识别风险", "3 项极高 · 8 项高"],
-              ["35 / 100", "综合评分", "极高风险 · 不建议直接签署"],
-              ["19 项", "已解决", "V1 → V2，评分提升 61 分"],
-            ].map(([value, label, note]) => (
-              <div key={label} className="px-0 py-5 sm:px-6 sm:py-6">
+            {(lang === "en"
+              ? [
+                  ["20", "risks found", "3 critical · 8 high"],
+                  ["35 / 100", "risk score", "Critical · do not sign as-is"],
+                  ["19", "resolved", "V1 → V2, score +61"],
+                ]
+              : [
+                  ["20 项", "识别风险", "3 项极高 · 8 项高"],
+                  ["35 / 100", "综合评分", "极高风险 · 不建议直接签署"],
+                  ["19 项", "已解决", "V1 → V2，评分提升 61 分"],
+                ]
+            ).map(([value, label, note]) => (
+              <div key={String(label)} className="px-0 py-5 sm:px-6 sm:py-6">
                 <div className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate">
                   {label}
                 </div>
@@ -406,27 +479,42 @@ export function Landing() {
                   <span className="h-px flex-1 bg-line" />
                 </div>
                 <h2 className="mt-7 font-display text-[34px] font-semibold leading-[1.28] tracking-[-0.02em] sm:text-[42px]">
-                  合同里的风险，
-                  <br />
-                  在签字后才开始计费。
+                  {lang === "en" ? (
+                    <>
+                      Contract risk
+                      <br />
+                      starts billing after signing.
+                    </>
+                  ) : (
+                    <>
+                      合同里的风险，
+                      <br />
+                      在签字后才开始计费。
+                    </>
+                  )}
                 </h2>
                 <p className="mt-6 max-w-[420px] text-[12.5px] leading-7 text-slate">
-                  中小企业不是不知道合同重要，而是没有专职法务、请律师又贵又慢。
-                  业务人员只能看金额、工期、付款，看不到责任、知识产权、数据与终止条款。
+                  {lang === "en"
+                    ? "Small businesses know contracts matter; they just do not have in-house counsel, and outside lawyers are slow and expensive. Business teams check price, schedule and payment — not liability, IP, data or termination."
+                    : "中小企业不是不知道合同重要，而是没有专职法务、请律师又贵又慢。业务人员只能看金额、工期、付款，看不到责任、知识产权、数据与终止条款。"}
                 </p>
                 <div className="mt-8 border-l border-seal pl-4">
                   <div className="font-mono text-[8px] uppercase tracking-[0.18em] text-slate">
                     Team interview
                   </div>
                   <p className="mt-2 max-w-[360px] font-display text-[15px] leading-7 text-ink/75">
-                    “我们不是不想审，是没人、没时间、也没预算。”
+                    {lang === "en"
+                      ? "“It’s not that we don’t want to review contracts. We have no people, no time and no budget.”"
+                      : "“我们不是不想审，是没人、没时间、也没预算。”"}
                   </p>
-                  <div className="mt-2 text-[10px] text-slate">— 某 30 人 SaaS 公司创始人</div>
+                  <div className="mt-2 text-[10px] text-slate">
+                    {lang === "en" ? "— Founder, a 30-person SaaS company" : "— 某 30 人 SaaS 公司创始人"}
+                  </div>
                 </div>
               </div>
 
               <div className="border-t border-line">
-                {clauses.map((item) => (
+                {clauseItems.map((item) => (
                   <div
                     key={item.no}
                     className="grid gap-4 border-b border-line py-6 sm:grid-cols-[36px_1fr_140px] sm:gap-5"
@@ -447,7 +535,9 @@ export function Landing() {
                   <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate">
                     Cost of a bad clause
                   </span>
-                  <span className="font-display text-[13px] text-seal">可能是全年利润</span>
+                  <span className="font-display text-[13px] text-seal">
+                    {lang === "en" ? "Could be a year of profit" : "可能是全年利润"}
+                  </span>
                 </div>
               </div>
             </div>
@@ -466,18 +556,30 @@ export function Landing() {
                   <span className="h-px w-20 bg-line" />
                 </div>
                 <h2 className="mt-6 font-display text-[34px] font-semibold leading-[1.25] tracking-[-0.02em] sm:text-[42px]">
-                  四步，把一份合同
-                  <br />
-                  从“看不懂”变成“谈得动”。
+                  {lang === "en" ? (
+                    <>
+                      Four steps from
+                      <br />
+                      “can’t read it” to “can negotiate it”.
+                    </>
+                  ) : (
+                    <>
+                      四步，把一份合同
+                      <br />
+                      从“看不懂”变成“谈得动”。
+                    </>
+                  )}
                 </h2>
               </div>
               <p className="max-w-[280px] text-[11.5px] leading-6 text-slate">
-                不是让 AI 替你拍板，而是把审查过程拆成可检查、可修改、可对比的四步。
+                {lang === "en"
+                  ? "Not AI making the decision for you — a review process broken into four checkable, editable and comparable steps."
+                  : "不是让 AI 替你拍板，而是把审查过程拆成可检查、可修改、可对比的四步。"}
               </p>
             </div>
 
             <div className="mt-12 grid border-t border-line sm:grid-cols-2 lg:grid-cols-4">
-              {steps.map((step) => (
+              {stepItems.map((step) => (
                 <div
                   key={step.no}
                   className="border-b border-line py-6 sm:border-r sm:px-5 sm:first:pl-0 sm:last:border-r-0 lg:py-8"
@@ -503,14 +605,25 @@ export function Landing() {
                   <span className="h-px w-16 bg-line" />
                 </div>
                 <h2 className="mt-6 font-display text-[34px] font-semibold leading-[1.25] tracking-[-0.02em] sm:text-[40px]">
-                  一份合同，
-                  <br />
-                  三个工作面。
+                  {lang === "en" ? (
+                    <>
+                      One contract,
+                      <br />
+                      three working surfaces.
+                    </>
+                  ) : (
+                    <>
+                      一份合同，
+                      <br />
+                      三个工作面。
+                    </>
+                  )}
                 </h2>
               </div>
               <p className="max-w-[560px] text-[12px] leading-7 text-slate lg:pb-2">
-                左边是条款索引，中间是合同原文，右边是批注与修订。
-                风险不是一张张卡片，而是贴在条款旁边的意见；改完直接对比版本，确认它真的被解决。
+                {lang === "en"
+                  ? "Clause index on the left, contract text in the middle, annotations and redlines on the right. Risks are attached to clauses, not floating cards. Then compare versions to confirm they were actually fixed."
+                  : "左边是条款索引，中间是合同原文，右边是批注与修订。风险不是一张张卡片，而是贴在条款旁边的意见；改完直接对比版本，确认它真的被解决。"}
               </p>
             </div>
 
@@ -526,7 +639,7 @@ export function Landing() {
                 to="/app/contracts/1"
                 className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-ink hover:text-seal"
               >
-                打开真实审阅台
+                {lang === "en" ? "Open the real workbench" : "打开真实审阅台"}
                 <ArrowUpRight size={12} />
               </Link>
             </div>
@@ -542,13 +655,24 @@ export function Landing() {
                   04 / Not a chatbot
                 </div>
                 <h2 className="mt-6 font-display text-[32px] font-semibold leading-[1.3] tracking-[-0.02em] sm:text-[38px]">
-                  不是合同聊天机器人，
-                  <br />
-                  是能交付审查结果的工具。
+                  {lang === "en" ? (
+                    <>
+                      Not a contract chatbot.
+                      <br />
+                      A tool that delivers a review.
+                    </>
+                  ) : (
+                    <>
+                      不是合同聊天机器人，
+                      <br />
+                      是能交付审查结果的工具。
+                    </>
+                  )}
                 </h2>
                 <p className="mt-5 max-w-[400px] text-[11.5px] leading-6 text-slate">
-                  通用大模型能聊合同，但给不了条款坐标、规则依据、修订文本和谈判底线。
-                  契约盾把“审查”做成一条可解释、可执行、可验证的流水线。
+                  {lang === "en"
+                    ? "General LLMs can chat about a contract, but cannot give clause coordinates, rule basis, redlines and fallback positions. ContractGuard turns review into an explainable, executable, verifiable pipeline."
+                    : "通用大模型能聊合同，但给不了条款坐标、规则依据、修订文本和谈判底线。契约盾把“审查”做成一条可解释、可执行、可验证的流水线。"}
                 </p>
               </div>
 
@@ -558,7 +682,7 @@ export function Landing() {
                   <span className="text-center">LLM chat</span>
                   <span className="text-center text-seal">ContractGuard</span>
                 </div>
-                {compareRows.map(([label, generic, ours]) => (
+                {compareItems.map(([label, generic, ours]) => (
                   <div
                     key={label as string}
                     className="grid grid-cols-[1.5fr_0.7fr_0.7fr] items-center border-b border-line/70 py-3 text-[11px]"
@@ -597,13 +721,24 @@ export function Landing() {
                   <span className="h-px w-16 bg-paper/20" />
                 </div>
                 <h2 className="mt-6 font-display text-[34px] font-semibold leading-[1.25] tracking-[-0.02em] sm:text-[42px]">
-                  长在华为云上的
-                  <br />
-                  AI 合同基础设施。
+                  {lang === "en" ? (
+                    <>
+                      AI contract infrastructure
+                      <br />
+                      built on Huawei Cloud.
+                    </>
+                  ) : (
+                    <>
+                      长在华为云上的
+                      <br />
+                      AI 合同基础设施。
+                    </>
+                  )}
                 </h2>
                 <p className="mt-6 max-w-[380px] text-[11.5px] leading-6 text-paper/50">
-                  从模型到数据、存储、部署、研发流程，每个产品都有明确职责。
-                  本地可以离线演示，云上可以按同一套代码扩容。
+                  {lang === "en"
+                    ? "From model to data, storage, deployment and engineering workflow, each service has a clear role. Demo locally offline; scale on cloud with the same code."
+                    : "从模型到数据、存储、部署、研发流程，每个产品都有明确职责。本地可以离线演示，云上可以按同一套代码扩容。"}
                 </p>
                 <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 font-mono text-[8px] uppercase tracking-wider text-paper/40">
                   <span>MaaS</span>
@@ -617,11 +752,11 @@ export function Landing() {
 
               <div className="border-t border-paper/15">
                 <div className="grid grid-cols-[110px_1fr_80px] border-b border-paper/15 py-2.5 font-mono text-[8px] uppercase tracking-wider text-paper/35 sm:grid-cols-[130px_1fr_90px]">
-                  <span>Product</span>
-                  <span>Responsibility</span>
-                  <span className="text-right">Layer</span>
+                  <span>{lang === "en" ? "Product" : "产品"}</span>
+                  <span>{lang === "en" ? "Responsibility" : "职责"}</span>
+                  <span className="text-right">{lang === "en" ? "Layer" : "层级"}</span>
                 </div>
-                {cloudRows.map(([product, desc, layer]) => (
+                {cloudItems.map(([product, desc, layer]) => (
                   <div
                     key={product}
                     className="grid grid-cols-[110px_1fr_80px] items-center border-b border-paper/10 py-3.5 sm:grid-cols-[130px_1fr_90px]"
@@ -648,12 +783,24 @@ export function Landing() {
             <div>
               <Quote size={20} className="text-seal/60" />
               <h2 className="mt-5 font-display text-[36px] font-semibold leading-[1.22] tracking-[-0.03em] sm:text-[52px]">
-                把下一份合同，
-                <br />
-                交给契约盾先看一眼。
+                {lang === "en" ? (
+                  <>
+                    Let ContractGuard
+                    <br />
+                    read your next contract first.
+                  </>
+                ) : (
+                  <>
+                    把下一份合同，
+                    <br />
+                    交给契约盾先看一眼。
+                  </>
+                )}
               </h2>
               <p className="mt-4 text-[11.5px] text-slate">
-                无需注册，进入演示环境即可体验完整审查流程。
+                {lang === "en"
+                  ? "No sign-up needed. Open the demo and experience the full review flow."
+                  : "无需注册，进入演示环境即可体验完整审查流程。"}
               </p>
             </div>
             <Link to="/app" className="btn-primary shrink-0 !px-6 !py-3.5 text-[12.5px]">

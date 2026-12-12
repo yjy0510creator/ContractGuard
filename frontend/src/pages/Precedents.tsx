@@ -9,11 +9,11 @@ import type { SimilarClause } from "../lib/types";
 const suggestions = ["无限责任", "付款账期", "数据出境", "自动续约", "知识产权"];
 
 const riskFilters = [
-  { key: "", label: "全部" },
-  { key: "critical", label: "极高" },
-  { key: "high", label: "高" },
-  { key: "medium", label: "中" },
-  { key: "low", label: "低" },
+  { key: "", labelKey: "common.all" },
+  { key: "critical", labelKey: "risk.critical" },
+  { key: "high", labelKey: "risk.high" },
+  { key: "medium", labelKey: "risk.medium" },
+  { key: "low", labelKey: "risk.low" },
 ];
 
 const riskText: Record<string, string> = {
@@ -24,7 +24,7 @@ const riskText: Record<string, string> = {
 };
 
 export function PrecedentsPage() {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [risk, setRisk] = useState("");
@@ -137,7 +137,7 @@ export function PrecedentsPage() {
                   : "text-slate hover:text-ink",
               )}
             >
-              {item.label}
+              {t(item.labelKey)}
             </button>
           ))}
         </div>
@@ -226,13 +226,7 @@ export function PrecedentsPage() {
                               : "border-moss",
                       )}
                     >
-                      {item.risk_level === "critical"
-                        ? "极高"
-                        : item.risk_level === "high"
-                          ? "高"
-                          : item.risk_level === "medium"
-                            ? "中"
-                            : "低"}
+                      {t(`risk.${item.risk_level}`)}
                     </span>
                   </div>
                   <div className="mt-1 line-clamp-2 font-display text-[10px] leading-5 text-ink/60">

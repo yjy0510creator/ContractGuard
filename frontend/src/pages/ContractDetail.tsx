@@ -145,7 +145,7 @@ function DocumentBody({
 export function ContractDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const contractId = Number(id);
   const [contract, setContract] = useState<ContractDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -495,12 +495,12 @@ export function ContractDetailPage() {
           </div>
           <div className={clsx("mt-2 inline-flex border px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider", riskBorder, riskText)}>
             {contract.risk_level === "critical"
-              ? "极高风险"
+              ? lang === "en" ? "Critical risk" : "极高风险"
               : contract.risk_level === "high"
-                ? "高风险"
+                ? lang === "en" ? "High risk" : "高风险"
                 : contract.risk_level === "medium"
-                  ? "中风险"
-                  : "低风险"}
+                  ? lang === "en" ? "Medium risk" : "中风险"
+                  : lang === "en" ? "Low risk" : "低风险"}
           </div>
           <div className="mt-4 flex h-1 w-full bg-line">
             <div className={clsx("h-full", riskBg)} style={{ width: `${contract.risk_score}%` }} />
@@ -631,7 +631,7 @@ export function ContractDetailPage() {
                         {Math.round(finding.confidence * 100)}%
                         {finding.status !== "open" && (
                           <span className="text-moss">
-                            · {finding.status === "resolved" ? "已解决" : "已忽略"}
+                            · {finding.status === "resolved" ? (lang === "en" ? "Resolved" : "已解决") : (lang === "en" ? "Ignored" : "已忽略")}
                           </span>
                         )}
                       </span>
@@ -686,7 +686,7 @@ export function ContractDetailPage() {
                     {selectedClause ? clauseLabel(selectedClause) : "适用于合同全文"}
                   </div>
                   <div className="mt-2 flex items-center gap-3 font-mono text-[7.5px] uppercase tracking-wider">
-                    <span className="text-slate">置信度 {Math.round(selected.confidence * 100)}%</span>
+                    <span className="text-slate">{t("detail.confidence")} {Math.round(selected.confidence * 100)}%</span>
                     <span
                       className={
                         selected.grounding_score >= 0.8
@@ -696,10 +696,10 @@ export function ContractDetailPage() {
                             : "text-seal"
                       }
                     >
-                      证据校验 {Math.round((selected.grounding_score ?? 0) * 100)}%
+                      {t("detail.evidence")} {Math.round((selected.grounding_score ?? 0) * 100)}%
                     </span>
                     {similar.length > 0 && (
-                      <span className="text-ochre">· {similar.length} 先例</span>
+                      <span className="text-ochre">· {similar.length} {t("detail.precedents")}</span>
                     )}
                   </div>
                 </div>
@@ -720,7 +720,7 @@ export function ContractDetailPage() {
                           onClick={() => setTab("document")}
                           className="font-mono text-[7.5px] uppercase tracking-wider text-slate hover:text-ink"
                         >
-                          定位
+                          {t("detail.locate")}
                         </button>
                       )}
                     </div>
@@ -737,7 +737,7 @@ export function ContractDetailPage() {
                         className="inline-flex items-center gap-1 font-mono text-[7.5px] uppercase tracking-wider text-moss hover:underline"
                       >
                         <Copy size={9} />
-                        复制
+                        {t("detail.copy")}
                       </button>
                     </div>
                     <p className="mt-1.5 font-display text-[10.5px] leading-5 text-ink/70">
@@ -789,7 +789,7 @@ export function ContractDetailPage() {
                       ))}
                       {!similarLoading && similar.length === 0 && (
                         <div className="border border-dashed border-line px-2 py-2 text-[8.5px] text-slate">
-                          暂无跨合同先例
+                          {t("detail.noSimilar")}
                         </div>
                       )}
                     </div>
@@ -876,10 +876,8 @@ export function ContractDetailPage() {
           <div className="flex flex-wrap items-end justify-between gap-3 border-y border-line py-4">
             <div>
               <div className="rule-label">Negotiation sheet</div>
-              <h2 className="mt-1.5 font-display text-[22px] font-semibold">谈判作战卡</h2>
-              <p className="mt-1 text-[10.5px] text-slate">
-                按优先级排序，可直接复制到邮件或会议纪要。
-              </p>
+              <h2 className="mt-1.5 font-display text-[22px] font-semibold">{t("detail.warCard")}</h2>
+              <p className="mt-1 text-[10.5px] text-slate">{t("detail.warCardNote")}</p>
             </div>
             <button
               onClick={() =>
@@ -897,7 +895,7 @@ export function ContractDetailPage() {
               className="btn-ghost"
             >
               <Copy size={12} />
-              复制全部
+              {t("detail.copyAll")}
             </button>
           </div>
 
@@ -968,7 +966,7 @@ export function ContractDetailPage() {
             <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
               {messages.length === 0 && (
                 <div className="border border-line bg-paper px-4 py-3">
-                  <div className="text-[10.5px] font-medium">你好，我是契约盾助手。</div>
+                  <div className="text-[10.5px] font-medium">{t("detail.chatHello")}</div>
                   <p className="mt-1 text-[10px] leading-5 text-slate">
                     我已读完《{contract.title}》，共 {contract.clauses.length} 条，识别{" "}
                     {contract.findings.length} 项风险。你可以直接问我：
@@ -1064,7 +1062,7 @@ export function ContractDetailPage() {
                     }
                   }}
                   rows={2}
-                  placeholder="问点什么，例如：如果对方坚持无限责任，我的底线是什么？"
+                  placeholder={t("detail.chatPlaceholder")}
                   className="max-h-28 min-h-[42px] flex-1 resize-none bg-transparent px-1.5 py-1 text-[10.5px] leading-5 outline-none placeholder:text-slate/60"
                 />
                 <button
@@ -1076,7 +1074,7 @@ export function ContractDetailPage() {
                 </button>
               </div>
               <div className="mt-1.5 px-1 font-mono text-[7.5px] uppercase tracking-wider text-slate">
-                风险提示，不构成正式法律意见
+                {t("detail.chatDisclaimer")}
               </div>
             </div>
           </div>
@@ -1200,7 +1198,7 @@ export function ContractDetailPage() {
                     <div>
                       <div className="rule-label">Clause-level semantic diff</div>
                       <div className="mt-0.5 text-[10px] text-slate">
-                        条款按文本相似度对齐，不依赖条号
+                        {t("detail.changesByText")}
                       </div>
                     </div>
                     <div className="flex gap-3 font-mono text-[8px] uppercase tracking-wider text-slate">
@@ -1212,7 +1210,7 @@ export function ContractDetailPage() {
                   <div className="grid md:grid-cols-3">
                     <div className="p-4">
                       <div className="font-mono text-[8px] uppercase tracking-wider text-amber">
-                        修改 · {compare.clause_changes.summary.modified}
+                        {t("detail.modified")} · {compare.clause_changes.summary.modified}
                       </div>
                       <div className="mt-2 space-y-2">
                         {compare.clause_changes.modified.slice(0, 5).map((item) => (
@@ -1236,7 +1234,7 @@ export function ContractDetailPage() {
 
                     <div className="border-t border-line p-4 md:border-l md:border-t-0">
                       <div className="font-mono text-[8px] uppercase tracking-wider text-moss">
-                        新增 · {compare.clause_changes.summary.added}
+                        {t("detail.added")} · {compare.clause_changes.summary.added}
                       </div>
                       <div className="mt-2 space-y-2">
                         {compare.clause_changes.added.slice(0, 5).map((item) => (
@@ -1255,7 +1253,7 @@ export function ContractDetailPage() {
 
                     <div className="border-t border-line p-4 md:border-l md:border-t-0">
                       <div className="font-mono text-[8px] uppercase tracking-wider text-seal">
-                        删除 · {compare.clause_changes.summary.removed}
+                        {t("detail.removed")} · {compare.clause_changes.summary.removed}
                       </div>
                       <div className="mt-2 space-y-2">
                         {compare.clause_changes.removed.slice(0, 5).map((item) => (

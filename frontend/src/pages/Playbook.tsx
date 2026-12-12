@@ -61,14 +61,15 @@ export function PlaybookPage() {
   });
 
   useEffect(() => {
-    Promise.all([api.playbook(), api.rules()])
+    setLoading(true);
+    Promise.all([api.playbook(), api.rules(lang)])
       .then(([item, ruleList]) => {
         setPlaybook(item);
         setConfig(item.config);
         setRules(ruleList);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [lang]);
 
   const blocked = useMemo(() => new Set(config?.blocked_clauses ?? []), [config]);
   const customRules = config?.custom_rules ?? [];
@@ -309,11 +310,17 @@ export function PlaybookPage() {
               onChange={(event) => patch({ preferred_jurisdiction: event.target.value })}
               className="select"
             >
-              {["乙方所在地", "被告所在地", "合同签订地", "上海仲裁委员会", "深圳国际仲裁院"].map(
-                (item) => (
-                  <option key={item}>{item}</option>
-                ),
-              )}
+              {[
+                ["乙方所在地", "Supplier's domicile"],
+                ["被告所在地", "Defendant's domicile"],
+                ["合同签订地", "Place of signing"],
+                ["上海仲裁委员会", "Shanghai Arbitration Commission"],
+                ["深圳国际仲裁院", "Shenzhen Court of International Arbitration"],
+              ].map(([value, enLabel]) => (
+                <option key={value} value={value}>
+                  {lang === "en" ? enLabel : value}
+                </option>
+              ))}
             </select>
           </section>
 

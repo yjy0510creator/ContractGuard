@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Loader2, RefreshCw, ServerOff } from "lucide-react";
 import { ensureDemoSession } from "./lib/api";
 import { SessionContext } from "./lib/session";
+import { useI18n } from "./lib/i18n";
 import type { User } from "./lib/types";
 import { AppShell } from "./components/AppShell";
 import { Landing } from "./pages/Landing";
@@ -16,6 +17,7 @@ import { PrecedentsPage } from "./pages/Precedents";
 import { EvaluationPage } from "./pages/Evaluation";
 
 export default function App() {
+  const { t } = useI18n();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -25,7 +27,7 @@ export default function App() {
     setError("");
     ensureDemoSession()
       .then((session) => setUser(session))
-      .catch(() => setError("无法连接审查服务，请确认后端已在 8000 端口启动。"))
+      .catch(() => setError(t("app.offline")))
       .finally(() => setReady(true));
   };
 
@@ -39,7 +41,7 @@ export default function App() {
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink">
           <Loader2 className="h-5 w-5 animate-spin text-gold" />
         </div>
-        <div className="mt-4 font-display text-sm text-ink">正在进入契约盾工作台…</div>
+        <div className="mt-4 font-display text-sm text-ink">{t("app.connecting")}</div>
       </div>
     );
   }
@@ -51,7 +53,7 @@ export default function App() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rust/10">
             <ServerOff className="h-5 w-5 text-rust" />
           </div>
-          <h1 className="mt-4 font-display text-xl font-semibold">审查服务暂未连接</h1>
+          <h1 className="mt-4 font-display text-xl font-semibold">{t("app.offlineTitle")}</h1>
           <p className="mt-2 text-[12px] leading-6 text-slate">{error}</p>
           <code className="mt-4 block rounded-xl bg-ink px-3 py-2 text-left text-[11px] text-paper/70">
             cd backend
@@ -60,7 +62,7 @@ export default function App() {
           </code>
           <button onClick={boot} className="btn-primary mt-5 w-full">
             <RefreshCw size={14} />
-            重新连接
+            {t("app.reconnect")}
           </button>
         </div>
       </div>
