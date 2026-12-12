@@ -1,0 +1,58 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=str(BASE_DIR / ".env"), env_file_encoding="utf-8", extra="ignore"
+    )
+
+    app_name: str = "契约盾 ContractGuard"
+    api_prefix: str = "/api"
+    secret_key: str = "contractguard-dev-secret-change-in-production"
+    access_token_expire_minutes: int = 60 * 24 * 7
+
+    database_url: str = f"sqlite:///{(BASE_DIR / 'data' / 'contractguard.db').as_posix()}"
+    redis_url: str = ""
+    upload_dir: str = str(BASE_DIR / "data" / "uploads")
+
+    # local | obs
+    storage_backend: str = "local"
+    obs_endpoint: str = ""
+    obs_bucket: str = ""
+    obs_ak: str = ""
+    obs_sk: str = ""
+
+    # mock | maas
+    llm_provider: str = "mock"
+    llm_base_url: str = ""
+    llm_api_key: str = ""
+    llm_model: str = "deepseek-v3"
+    llm_timeout: int = 60
+
+    demo_mode: bool = True
+    allow_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.allow_origins.split(",") if origin.strip()]
+
+    @property
+    def upload_path(self) -> Path:
+        path = Path(self.upload_dir)
+        if not path.is_absolute():
+            path = BASE_DIR / path
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

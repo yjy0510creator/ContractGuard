@@ -1,0 +1,147 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --ink: #0e1b2a;
+  --paper: #f6f3ec;
+  --gold: #c6a15b;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-paper text-ink font-sans antialiased;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+::selection {
+  background: #e8d6b0;
+  color: #0e1b2a;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d6cfc0;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #bfb5a2;
+}
+
+.paper-grid {
+  background-image:
+    linear-gradient(to right, rgba(14, 27, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 27, 42, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.paper-noise {
+  background-image: radial-gradient(rgba(14, 27, 42, 0.08) 0.6px, transparent 0.6px);
+  background-size: 4px 4px;
+}
+
+.gold-rule {
+  background: linear-gradient(90deg, #c6a15b, rgba(198, 161, 91, 0));
+}
+
+.glass {
+  background: rgba(246, 243, 236, 0.82);
+  backdrop-filter: blur(14px);
+}
+
+.focus-ring {
+  @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-paper;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-paper transition hover:bg-ink-soft focus-ring disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.btn-gold {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-[#d3b273] focus-ring disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-transparent px-4 py-2 text-sm font-medium text-ink transition hover:border-ink/35 hover:bg-ink/[0.03] focus-ring;
+}
+
+.card {
+  @apply rounded-2xl border border-ink/[0.08] bg-white/70 shadow-card;
+}
+
+.eyebrow {
+  @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-slate;
+}
+
+.display-title {
+  @apply font-display font-semibold tracking-tight;
+}
+
+.prose-legal {
+  @apply text-[13.5px] leading-7 text-ink/80;
+}
+.prose-legal p {
+  @apply mb-3;
+}
+.prose-legal strong {
+  @apply font-semibold text-ink;
+}
+.prose-legal blockquote {
+  @apply my-3 border-l-2 border-gold/60 bg-gold/[0.07] px-3 py-2 text-[13px] text-ink/70;
+}
+.prose-legal ul {
+  @apply my-2 list-disc space-y-1 pl-5;
+}
+.prose-legal li {
+  @apply leading-6;
+}
+.prose-legal h3 {
+  @apply mb-2 mt-4 font-display text-base font-semibold text-ink;
+}
+
+.clause-highlight {
+  background: linear-gradient(90deg, rgba(198, 161, 91, 0.16), transparent 70%);
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.animate-float {
+  animation: float-slow 6s ease-in-out infinite;
+}
+
+@media print {
+  body {
+    background: white !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-page {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+}

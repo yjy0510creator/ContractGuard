@@ -1,0 +1,59 @@
+# 华为云 CodeArts Pipeline 示例模板
+# 字段名以所用 CodeArts 版本的控制台为准；本文件用于说明流水线阶段与命令。
+version: "1.0"
+name: contractguard-cicd
+description: 契约盾前后端测试、构建、镜像推送与 CCE 部署
+
+triggers:
+  - type: push
+    branches: [main]
+
+stages:
+  - name: test
+    displayName: 测试
+    jobs:
+      - name: backend-test
+        displayName: 后端测试
+        steps:
+          - uses: shell
+            with:
+              script: |
+                cd backend
+                python -m venv .venv
+                . .venv/bin/activate
+                pip install -r requirements.txt
+                pytest -q
+      - name: frontend-build
+        displayName: 前端构建
+        steps:
+          - uses: shell
+            with:
+              script: |
+                cd frontend
+                npm ci
+                npm run build
+
+  - name: build-image
+    displayName: 构建并推送镜像
+    jobs:
+      - name: docker-build
+        steps:
+          - uses: shell
+            with:
+              script: |
+                docker build -t $SWR/$ORG/contractguard-backend:$TAG ./backend
+                docker build -t $SWR/$ORG/contractguard-frontend:$TAG ./frontend
+                docker push $SWR/$ORG/contractguard-backend:$TAG
+                docker push $SWR/$ORG/contractguard-frontend:$TAG
+
+  - name: deploy
+    displayName: 部署到 CCE
+    jobs:
+      - name: kubectl-apply
+        steps:
+          - uses: shell
+            with:
+              script: |
+                kubectl apply -f deploy/k8s/contractguard.yaml
+                kubectl -n contractguard rollout status deploy/backend --timeout=180s
+                kubectl -n contractguard rollout status deploy/frontend --timeout=180s

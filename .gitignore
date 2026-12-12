@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.env
+*.db
+*.db-wal
+*.db-shm
+backend/data/uploads/*
+!backend/data/uploads/.gitkeep
+
+# Node
+node_modules/
+dist/
+.vite/
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Security
+*.pem
+*.key
+secrets/

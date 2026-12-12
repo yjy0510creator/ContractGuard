@@ -1,0 +1,371 @@
+# 契约盾 ContractGuard
+
+> 让每一份合同，都有人替你较真。
+
+面向中小企业的 **AI 合同风险管家**。上传合同，90 秒内获得条款级风险清单、可落地的修订建议、谈判话术与让步底线，并用版本对比确认风险是否真正被解决。
+
+第十一届华为 ICT 大赛 · 「基于华为云产品打造 AI 创新应用」赛题参赛作品。
+
+![产品首页](assets/screenshots/01-landing.png)
+
+---
+
+## 目录
+
+- [为什么做](#为什么做)
+- [产品是什么](#产品是什么)
+- [核心能力](#核心能力)
+- [5 分钟演示路线](#5-分钟演示路线)
+- [技术架构](#技术架构)
+- [快速开始](#快速开始)
+- [华为云部署与 CodeArts](#华为云部署与-codearts)
+- [大赛要求映射](#大赛要求映射)
+- [项目结构](#项目结构)
+- [测试与质量](#测试与质量)
+- [开源协议](#开源协议)
+
+---
+
+## 为什么做
+
+中小企业的合同审查长期处于「三无」状态：
+
+- **没有专职法务**：销售、采购、项目负责人自己看合同，风险靠经验。
+- **没有预算**：外部律师单份合同审查费用通常在数千元量级，重大合同更高。
+- **没有时间**：一份 20 页的合同逐条读、逐条改，往往要 3–7 天，业务等不起。
+
+而合同里的风险，往往在签字后才开始计费：
+
+> “甲方有权随时解除，无需承担任何责任。”
+>
+> “乙方就本合同项下义务承担无限连带责任。”
+>
+> “乙方为履行本合同所形成的一切成果，知识产权归甲方所有。”
+
+这些条款在签约时只是几行字，却可能在一次交付延期、一次数据事件后，变成几十万甚至上百万的赔付。
+
+**契约盾要做的，不是替用户“聊两句合同”，而是把一份合同改到能签。**
+
+---
+
+## 产品是什么
+
+契约盾是一个可运行的 B2B SaaS 原型，由三层构成：
+
+| 层 | 做什么 | 为什么重要 |
+| --- | --- | --- |
+| **规则引擎** | 22 条高频合同风险规则，覆盖责任、付款、知识产权、终止、数据、争议等 17 个类别 | 查得全、说得清、可解释、可配置 |
+| **法律大模型** | 结合上下文解释风险、生成修订文本、谈判话术与让步底线 | 把“有风险”翻译成“怎么改、怎么谈” |
+| **交付工作台** | 风险清单、原文对照、谈判作战卡、合同问答、版本对比、报告导出 | 让业务人员真正能用、能交付 |
+
+产品内置 **Mock 离线推理**：没有华为云 MaaS API Key 也能完整演示；配置 Key 后自动切换到华为云 MaaS，失败时自动回退，保证答辩现场不中断。
+
+---
+
+## 核心能力
+
+| 能力 | 说明 |
+| --- | --- |
+| **双引擎审查** | 规则引擎负责确定性风险召回，大模型负责语义、上下文与例外情况，避免“黑盒一句话” |
+| **条款级定位** | 每项风险都有原文坐标、命中片段、置信度与规则编号，点击即可定位 |
+| **可执行修订** | 给出可直接替换的修订文本，而不是“建议关注” |
+| **谈判作战卡** | 每项高风险都有谈判话术与 fallback 底线，初级业务也能完成专业沟通 |
+| **企业专属 Playbook** | 风险偏好、责任上限、付款账期、管辖地、禁用规则、自定义规则均可配置 |
+| **合同问答** | 只基于合同原文回答，引用条款编号，不确定时明确说“合同中未约定” |
+| **版本对比** | V1 → V2 自动对比已解决 / 仍存在 / 新引入风险，评分变化一目了然 |
+| **审查留痕** | 审查引擎、模型、耗时、规则命中、报告编号全部可追溯 |
+| **华为云原生** | MaaS + RDS PostgreSQL + Redis + OBS + CCE + CodeArts |
+
+### 风险审查工作台
+
+![风险审查工作台](assets/screenshots/05-detail-risks.png)
+
+### 版本对比：20 项风险 → 1 项
+
+![版本对比](assets/screenshots/08-detail-compare.png)
+
+---
+
+## 5 分钟演示路线
+
+> 演示账号：`demo@contractguard.cn` / `Demo@2026`（进入工作台会自动登录）
+
+1. **首页（30 秒）**：讲清楚“中小企业没有法务、合同风险在签字后爆发”的问题，展示一份 35 分的极高风险合同。
+2. **概览（30 秒）**：4 份合同、平均风险分、高风险合同、预计节省工时；展示风险趋势与高频风险类型。
+3. **打开「恒泰 SaaS 服务采购合同」（2 分钟）**：
+   - 35/100，极高风险，20 项风险，其中 3 项极高、8 项高。
+   - 点开「责任范围无上限 / 无限连带责任」：原文依据、修订文本、谈判话术、让步底线。
+   - 切到「原文对照」：高风险条款左侧色条标记。
+   - 切到「合同问答」：问“如果对方坚持无限责任，我的底线是什么？”，展示引用条款。
+4. **版本对比（1 分钟）**：
+   - 打开「恒泰 SaaS 合同（修订版）」→ 版本对比。
+   - 96/100，低风险；已解决 19 项、仍存在 1 项、新引入 0 项。
+5. **报告与策略（1 分钟）**：
+   - 导出报告 → 打印 / PDF。
+   - 打开「审查策略」：调整风险偏好、责任上限、付款账期，说明可配置性。
+6. **收尾（30 秒）**：华为云架构、CodeArts Skills、开源与合规。
+
+完整逐字稿见 [docs/04-演示脚本.md](docs/04-演示脚本.md)。
+
+---
+
+## 技术架构
+
+```mermaid
+flowchart LR
+  U[浏览器<br/>React 18 + Vite] --> N[Nginx / 静态资源]
+  N --> A[FastAPI<br/>审查编排 / 鉴权 / 报告]
+  A --> R[规则引擎<br/>22 条规则 / 17 类]
+  A --> L[LLM Adapter<br/>Mock / MaaS]
+  L --> M[华为云 MaaS<br/>OpenAI 兼容接口]
+  A --> P[(华为云 RDS<br/>PostgreSQL)]
+  A --> C[(华为云 Redis<br/>缓存 / 限流)]
+  A --> O[(华为云 OBS<br/>合同文件)]
+  A --> Q[报告 / 问答 / 版本对比]
+  D[华为云 CCE] --- N
+  D --- A
+  K[CodeArts<br/>Agent + Skills] -.开发 / 部署.-> D
+```
+
+### 审查流水线
+
+```text
+上传 PDF/DOCX/TXT
+  → 文本解析与清洗
+  → 条款切分（第X条 / 一、/ 编号）
+  → 规则引擎扫描（存在型 + 缺失型）
+  → 风险评分与等级校正
+  → 大模型语义复核（结构化 JSON，失败回退）
+  → 落库：Clause / Finding / AnalysisRun / AuditLog
+  → 返回风险报告 + 问答 + 版本对比
+```
+
+### 评分设计
+
+- 规则严重度权重：极高 16、高 10、中 5、低 2。
+- 使用饱和曲线，避免风险项多时直接归零。
+- 用最高严重度校正等级：
+  - 2 项及以上极高 → 极高风险（15–39）
+  - 1 项极高或 3 项高 → 高风险（40–59）
+  - 存在高或 3 项中 → 中风险（60–79）
+  - 其余 → 低风险（80–98）
+- 审查策略可整体放大 / 缩小扣分（保守 ×1.18、进取 ×0.85）。
+
+---
+
+## 快速开始
+
+### 方式一：Windows 一键演示（推荐）
+
+```powershell
+# 在项目根目录
+.\scripts\start-demo.ps1
+```
+
+脚本会：
+
+1. 检查 `backend/.venv`，不存在则创建并安装依赖；
+2. 构建前端到 `frontend/dist`；
+3. 启动后端 `http://127.0.0.1:8000`；
+4. 打开浏览器。
+
+### 方式二：手动启动（Windows / macOS / Linux）
+
+```bash
+# 1. 后端
+cd backend
+python -m venv .venv
+# Windows
+.venv\Scripts\pip install -r requirements.txt
+# macOS / Linux
+# source .venv/bin/activate && pip install -r requirements.txt
+
+# 2. 前端构建（必须先构建，后端启动时会挂载 dist）
+cd ../frontend
+npm install
+npm run build
+
+# 3. 启动后端（在 backend 目录）
+cd ../backend
+# Windows
+.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+# macOS / Linux
+# .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+打开 `http://127.0.0.1:8000`。
+
+> 前端开发模式：`cd frontend && npm run dev`，访问 `http://127.0.0.1:5173`，Vite 会把 `/api` 代理到 8000。
+
+### 方式三：Docker Compose（PostgreSQL + Redis）
+
+```bash
+docker compose up --build
+# 打开 http://localhost:8080
+```
+
+Compose 使用 PostgreSQL 16 与 Redis 7，更接近生产环境。首次启动会自动建表并写入 4 份示例合同。
+
+### 演示数据
+
+| # | 合同 | 评分 | 说明 |
+| --- | --- | --- | --- |
+| 1 | 恒泰商业集团 SaaS 服务采购合同 | 35 / 极高 | 对方版本，20 项风险，适合演示“发现问题” |
+| 2 | 云帆医疗智慧随访系统开发合同 | 59 / 高 | 开发合同，5 项风险，适合演示“中等风险” |
+| 3 | 前海智造双向保密协议 | 59 / 高 | NDA，4 项风险 |
+| 4 | 恒泰 SaaS 合同（修订版） | 96 / 低 | 我方修订，1 项风险，适合演示“版本对比” |
+
+### 接入华为云 MaaS
+
+```bash
+cd backend
+cp .env.example .env
+```
+
+编辑 `.env`：
+
+```dotenv
+LLM_PROVIDER=maas
+LLM_BASE_URL=https://<你的 MaaS OpenAI 兼容 Endpoint>/v1
+LLM_API_KEY=<你的 API Key>
+LLM_MODEL=deepseek-v3
+```
+
+重启后端，`/api/health` 的 `llm_provider` 会显示 `maas`。如果 MaaS 超时或返回异常，系统会自动回退到 Mock，并在 `provider` 字段标记 `maas-fallback`。
+
+---
+
+## 华为云部署与 CodeArts
+
+| 文档 / 资产 | 内容 |
+| --- | --- |
+| [docs/03-部署指南.md](docs/03-部署指南.md) | 本地、Docker、华为云 RDS / Redis / OBS / CCE / ELB 完整步骤 |
+| [deploy/k8s/contractguard.yaml](deploy/k8s/contractguard.yaml) | CCE Deployment / Service / Ingress / HPA |
+| [deploy/codearts/pipeline.yaml](deploy/codearts/pipeline.yaml) | CodeArts Pipeline 示例 |
+| [codearts/agent.md](codearts/agent.md) | CodeArts 智能体系统提示词 |
+| [codearts/skills/](codearts/skills/) | 开发、RDS/Redis 开通、CCE 部署三个 Skills |
+| [docs/08-CodeArts使用说明.md](docs/08-CodeArts使用说明.md) | 如何在 CodeArts 中复现开发与部署流程 |
+| [docs/09-参赛提交清单.md](docs/09-参赛提交清单.md) | 提交前逐项检查：仓库、云资源、CodeArts、视频、答辩 |
+| [契约盾-华为ICT大赛-路演.pptx](契约盾-华为ICT大赛-路演.pptx) | 14 页总决赛路演 PPT（含演讲备注） |
+| [契约盾-华为ICT大赛-路演.pdf](契约盾-华为ICT大赛-路演.pdf) | 路演 PPT 的 PDF 备份，便于现场打开 |
+
+### 华为云产品映射
+
+| 产品 | 在本项目中的用途 |
+| --- | --- |
+| **MaaS** | 合同语义复核、风险解释、修订建议、谈判话术、合同问答 |
+| **RDS PostgreSQL** | 用户、合同、条款、风险项、审查记录、审计日志 |
+| **Redis (DCS)** | 仪表盘缓存、问答限流；本地自动降级为进程内缓存 |
+| **OBS** | 合同原文件存储（`STORAGE_BACKEND=obs`） |
+| **CCE** | 前后端容器编排、滚动发布、HPA |
+| **SWR** | 镜像仓库 |
+| **ELB Ingress** | HTTPS 入口与域名 |
+| **CodeArts** | 代码智能体、Repo、Build、Deploy、Pipeline |
+
+---
+
+## 大赛要求映射
+
+| 大赛要求 | 本作品如何满足 | 证据 |
+| --- | --- | --- |
+| 基于华为云产品打造 AI 创新应用 | MaaS + RDS + Redis + OBS + CCE 全栈使用 | `deploy/`、`docs/02-技术架构.md` |
+| 使用华为云码道 CodeArts 代码智能体（必选） | 提供 Agent 指令、3 个可执行 Skills、开发提示词与复现步骤 | `codearts/`、`docs/08-CodeArts使用说明.md` |
+| 基于已有智能体和 Skills 快速开通 RDS / Redis | `rds-redis-provision` Skill：安全组、实例、账号、连接串、验证 | `codearts/skills/rds-redis-provision/SKILL.md` |
+| 基于 Skills 在华为云快速部署 | `deploy-to-cce` Skill：构建、推送 SWR、kubectl、探针、回滚 | `codearts/skills/deploy-to-cce/SKILL.md` |
+| 云上部署，可视化 Demo 展示核心功能与交互 | React 工作台 + 4 份示例合同 + 完整截图 | `assets/screenshots/` |
+| 体现需求理解、代码生成、项目构建、问题修复、部署上线 | 开发记录模板、测试、构建、部署检查清单 | `docs/08-CodeArts使用说明.md` |
+| 开源至 Gitee / GitHub | Apache-2.0、CONTRIBUTING、SECURITY、演示脚本 | `LICENSE`、`CONTRIBUTING.md` |
+| 项目源码、依赖环境、部署指导、使用文档、许可证、Demo 截图/视频 | 全部具备；视频脚本见演示文档 | `README.md`、`docs/` |
+
+> **诚实说明**：本仓库的 Agent 指令与 Skills 按 CodeArts 工作流组织，开发过程同时使用了 AI 编码助手。参赛队提交前应在自己的华为云 CodeArts 环境中完整跑通一次「需求 → 代码 → 测试 → 部署」，并保留截图 / 录屏与 `docs/08` 中的记录表，作为“必选工具”使用证据。
+
+---
+
+## 项目结构
+
+```text
+ContractGuard/
+├── backend/
+│   ├── app/
+│   │   ├── main.py                 # FastAPI 入口、静态资源、健康检查
+│   │   ├── config.py               # 环境变量
+│   │   ├── models.py               # SQLAlchemy 模型
+│   │   ├── schemas.py              # Pydantic 契约
+│   │   ├── auth.py                 # JWT / PBKDF2
+│   │   ├── seed.py                 # 演示数据
+│   │   ├── routers/                # auth / contracts / dashboard / rules / playbook
+│   │   └── services/
+│   │       ├── parser.py           # PDF / DOCX / TXT 解析
+│   │       ├── segmenter.py        # 条款切分、合同类型识别
+│   │       ├── rules.py            # 规则加载、扫描、评分
+│   │       ├── llm.py              # Mock / MaaS 适配
+│   │       ├── analyzer.py         # 审查编排、报告生成
+│   │       ├── cache.py            # Redis / 内存缓存与限流
+│   │       └── storage.py          # 本地 / OBS 存储
+│   ├── data/
+│   │   ├── rules.json              # 22 条风险规则
+│   │   └── samples/                # 4 份虚构示例合同
+│   └── tests/                      # pytest
+├── frontend/
+│   ├── src/
+│   │   ├── pages/                  # 落地页、概览、合同、详情、规则、策略、报告
+│   │   ├── components/             # AppShell、RiskGauge、UploadDialog 等
+│   │   └── lib/                    # API、类型、格式化
+│   └── scripts/screenshot.mjs      # Playwright 截图
+├── codearts/                       # Agent 指令 + 3 个 Skills
+├── deploy/                         # K8s、CodeArts Pipeline
+├── docs/                           # 产品 / 架构 / 部署 / 演示 / 商业 / 答辩
+├── assets/screenshots/             # 12 张产品截图（含移动端）
+├── docker-compose.yml
+└── README.md
+```
+
+---
+
+## 测试与质量
+
+```bash
+cd backend
+.venv/Scripts/python -m pytest -q
+# 4 passed
+
+cd frontend
+npm run build
+# tsc --noEmit + vite build
+```
+
+已验证：
+
+- 登录、鉴权、用户数据隔离
+- 4 份示例合同自动审查与种子数据
+- 合同上传（multipart）、PDF/DOCX/TXT 解析
+- 风险列表、原文对照、条款定位
+- 合同问答、引用条款
+- 版本对比（评分 +61，19 项已解决）
+- 报告 Markdown 下载 / 打印
+- 审查策略读写
+- 前端 1440px / 390px 截图无控制台错误
+
+---
+
+## 开源协议
+
+本项目使用 [Apache License 2.0](LICENSE)。
+
+示例合同、公司名称、人物与数据均为虚构，仅用于产品演示，不构成任何真实交易或法律意见。
+
+---
+
+## 团队
+
+- 参赛团队：**契约盾团队**
+- 赛道：第十一届华为 ICT 大赛 · 基于华为云产品打造 AI 创新应用
+- 联系方式：见仓库主页 / 提交材料
+
+## 致谢
+
+感谢华为云 CodeArts、MaaS、RDS、Redis、OBS、CCE 提供的开发与部署能力；感谢所有在产品设计、合同样本和答辩准备中提供帮助的同学与老师。
+
+---
+
+> **免责声明**：契约盾输出为基于合同文本的 AI 风险提示，不构成正式法律意见。重大交易请由执业律师结合交易背景复核。

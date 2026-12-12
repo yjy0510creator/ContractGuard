@@ -1,0 +1,7 @@
+.venv
+__pycache__
+*.pyc
+data/contractguard.db
+data/uploads
+.pytest_cache
+.env

@@ -1,0 +1,214 @@
+import time
+from datetime import datetime, timezone
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from ..models import AnalysisRun, AuditLog, Clause, Contract, Finding, Playbook
+from .llm import get_llm
+from .rules import SEVERITY_ORDER, compute_risk, risk_label, scan_rules
+from .segmenter import guess_contract_type, split_clauses
+
+
+def _playbook_config(playbook: Playbook | None) -> dict[str, Any]:
+    if playbook is None:
+        return {
+            "risk_appetite": "balanced",
+            "blocked_clauses": [],
+            "liability_cap_multiple": 1.0,
+            "max_payment_days": 60,
+        }
+    return playbook.config or {}
+
+
+def analyze_contract(
+    db: Session,
+    contract: Contract,
+    playbook: Playbook | None = None,
+    provider: str | None = None,
+    llm_override=None,
+) -> Contract:
+    started = time.perf_counter()
+    contract.status = "analyzing"
+    contract.findings.clear()
+    contract.clauses.clear()
+    db.flush()
+
+    text = contract.raw_text or ""
+    if len(text.strip()) < 40:
+        contract.status = "failed"
+        contract.summary = "合同文本过短，无法完成有效审查。"
+        db.commit()
+        return contract
+
+    segment = split_clauses(text)
+    contract_type = contract.contract_type or guess_contract_type(segment.title, text)
+    if contract_type in {"", "其他合同"} and segment.title:
+        contract.contract_type = guess_contract_type(segment.title, text)
+
+    config = _playbook_config(playbook)
+    disabled = list(config.get("blocked_clauses", []))
+    hits = scan_rules(text, segment.clauses, contract.contract_type, disabled)
+    score, level, level_label = compute_risk(hits, config.get("risk_appetite", "balanced"))
+
+    llm = llm_override or get_llm()
+    result = llm.analyze(
+        text=text,
+        clauses=segment.clauses,
+        hits=hits,
+        score=score,
+        level_label=level_label,
+        contract_type=contract.contract_type,
+    )
+
+    clause_rows: dict[int, Clause] = {}
+    for item in segment.clauses:
+        clause = Clause(
+            contract_id=contract.id,
+            index=item.index,
+            heading=item.heading,
+            text=item.text,
+            risk_level="none",
+            risk_count=0,
+        )
+        db.add(clause)
+        clause_rows[item.index] = clause
+    db.flush()
+
+    severity_rank: dict[int, int] = {}
+    for hit in hits:
+        detail = result.details.get(hit.rule.id, {})
+        target = clause_rows.get(hit.clause.index)
+        finding = Finding(
+            contract_id=contract.id,
+            clause_id=target.id if target else None,
+            rule_id=hit.rule.id,
+            title=hit.rule.title,
+            category=hit.rule.category,
+            severity=hit.rule.severity,
+            description=detail.get("explanation") or hit.rule.description,
+            evidence=hit.evidence,
+            suggestion=detail.get("suggestion") or hit.rule.suggestion,
+            negotiation=detail.get("negotiation") or hit.rule.negotiation,
+            fallback=detail.get("fallback") or hit.rule.fallback,
+            legal_basis=hit.rule.legal_basis,
+            confidence=float(detail.get("confidence", hit.confidence)),
+            source=result.provider,
+            status="open",
+        )
+        db.add(finding)
+        if target:
+            target.risk_count += 1
+            rank = SEVERITY_ORDER.get(hit.rule.severity, 9)
+            if rank < severity_rank.get(target.id, 99):
+                severity_rank[target.id] = rank
+                target.risk_level = hit.rule.severity
+
+    db.flush()
+
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+    contract.risk_score = score
+    contract.risk_level = level
+    contract.summary = result.summary
+    contract.overall_advice = result.overall_advice
+    contract.provider = result.provider
+    contract.model = result.model
+    contract.analysis_ms = elapsed_ms
+    contract.analyzed_at = datetime.now(timezone.utc)
+    contract.status = "completed"
+    contract.meta = {
+        **(contract.meta or {}),
+        "chars": segment.stats["chars"],
+        "clauses": segment.stats["clauses"],
+        "parties": segment.parties,
+        "detected_title": segment.title,
+        "risk_label": level_label,
+        "rule_hits": len(hits),
+    }
+
+    run = AnalysisRun(
+        contract_id=contract.id,
+        status="success",
+        provider=result.provider,
+        model=result.model,
+        latency_ms=elapsed_ms,
+        input_chars=len(text),
+        findings_count=len(hits),
+    )
+    db.add(run)
+    db.add(
+        AuditLog(
+            user_id=contract.user_id,
+            action="contract.analyzed",
+            object_type="contract",
+            object_id=contract.id,
+            detail=f"{len(hits)} findings, score {score}, provider {result.provider}",
+        )
+    )
+    db.commit()
+    db.refresh(contract)
+    return contract
+
+
+def build_report_markdown(contract: Contract) -> str:
+    clauses = {clause.id: clause for clause in contract.clauses}
+    findings = sorted(
+        contract.findings,
+        key=lambda item: (
+            SEVERITY_ORDER.get(item.severity, 9),
+            -item.confidence,
+        ),
+    )
+    lines = [
+        f"# 《{contract.title}》合同风险审查报告",
+        "",
+        f"- 相对方：{contract.counterparty or '未填写'}",
+        f"- 合同类型：{contract.contract_type}",
+        f"- 审查时间：{contract.analyzed_at:%Y-%m-%d %H:%M}（UTC）",
+        f"- 综合风险评分：**{contract.risk_score}/100**（{risk_label(contract.risk_level)}）",
+        f"- 风险项：{len(findings)} 项",
+        f"- 审查引擎：{contract.provider} / {contract.model}",
+        "",
+        "## 一、总体结论",
+        "",
+        contract.summary or "暂无",
+        "",
+        contract.overall_advice or "",
+        "",
+        "## 二、风险清单",
+        "",
+    ]
+    for index, finding in enumerate(findings, start=1):
+        clause = clauses.get(finding.clause_id or -1)
+        location = f"第{clause.index}条 {clause.heading}" if clause else "全文"
+        lines.extend(
+            [
+                f"### {index}. {finding.title}",
+                "",
+                f"- **等级**：{risk_label(finding.severity)}",
+                f"- **位置**：{location}",
+                f"- **风险说明**：{finding.description}",
+                f"- **原文依据**：{finding.evidence}",
+                f"- **修改建议**：{finding.suggestion}",
+                f"- **谈判话术**：{finding.negotiation}",
+                f"- **让步底线**：{finding.fallback}",
+                f"- **法律参考**：{finding.legal_basis or '—'}",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            "## 三、签署前检查清单",
+            "",
+            "- [ ] 核对签约主体名称、统一社会信用代码与盖章主体一致",
+            "- [ ] 确认合同金额、税率、发票类型与付款节点",
+            "- [ ] 将双方确认的附件、SOW、SLA 作为合同组成部分",
+            "- [ ] 对高风险条款完成修订并留存版本记录",
+            "- [ ] 重大合同提交执业律师复核",
+            "",
+            "---",
+            "",
+            "本报告由契约盾 ContractGuard 生成，仅为风险提示，不构成正式法律意见。",
+        ]
+    )
+    return "\n".join(lines)

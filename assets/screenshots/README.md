@@ -1,0 +1,25 @@
+# 产品截图
+
+由 `frontend/scripts/screenshot.mjs` 使用 Playwright + 本机 Chrome 生成。
+
+| 文件 | 页面 |
+| --- | --- |
+| 01-landing.png | 首页首屏 |
+| 02-landing-full.png | 首页全页 |
+| 03-dashboard.png | 概览 |
+| 04-contracts.png | 合同列表 |
+| 05-detail-risks.png | 风险审查工作台 |
+| 06-detail-negotiation.png | 谈判建议 |
+| 07-detail-chat.png | 合同问答（含条款引用） |
+| 08-detail-compare.png | 版本对比 |
+| 09-rules.png | 风险规则库 |
+| 10-playbook.png | 审查策略 |
+| 11-report.png | 报告页 |
+| 12-mobile-landing.png | 移动端首页 |
+
+生成命令：
+
+```bash
+cd frontend
+node scripts/screenshot.mjs
+```

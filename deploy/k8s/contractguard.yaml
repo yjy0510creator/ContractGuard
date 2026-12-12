@@ -1,0 +1,215 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: contractguard
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: contractguard-secrets
+  namespace: contractguard
+type: Opaque
+stringData:
+  # 生产环境请使用华为云 RDS / DCS 的真实连接串，并通过 KMS 或 Secret 管理
+  DATABASE_URL: "postgresql+psycopg://contractguard:CHANGE_ME@rds-xxxxx.cn-north-4.myhuaweicloud.com:5432/contractguard"
+  REDIS_URL: "redis://:CHANGE_ME@dcs-xxxxx.cn-north-4.myhuaweicloud.com:6379/0"
+  SECRET_KEY: "CHANGE_ME_TO_A_LONG_RANDOM_STRING"
+  LLM_API_KEY: "CHANGE_ME_MAAS_API_KEY"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: contractguard-config
+  namespace: contractguard
+data:
+  LLM_PROVIDER: "maas"
+  LLM_BASE_URL: "https://YOUR-MAAS-ENDPOINT/v1"
+  LLM_MODEL: "deepseek-v3"
+  DEMO_MODE: "false"
+  ALLOW_ORIGINS: "https://contractguard.example.com"
+  STORAGE_BACKEND: "obs"
+  OBS_ENDPOINT: "https://obs.cn-north-4.myhuaweicloud.com"
+  OBS_BUCKET: "contractguard-prod"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: contractguard
+  labels:
+    app: contractguard
+    component: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: contractguard
+      component: backend
+  template:
+    metadata:
+      labels:
+        app: contractguard
+        component: backend
+    spec:
+      imagePullSecrets:
+        - name: swr-secret
+      containers:
+        - name: backend
+          image: swr.cn-north-4.myhuaweicloud.com/YOUR_ORG/contractguard-backend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: contractguard-config
+            - secretRef:
+                name: contractguard-secrets
+          env:
+            - name: WEB_CONCURRENCY
+              value: "2"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/data/uploads
+      volumes:
+        - name: uploads
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: contractguard
+spec:
+  selector:
+    app: contractguard
+    component: backend
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: contractguard
+  labels:
+    app: contractguard
+    component: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: contractguard
+      component: frontend
+  template:
+    metadata:
+      labels:
+        app: contractguard
+        component: frontend
+    spec:
+      imagePullSecrets:
+        - name: swr-secret
+      containers:
+        - name: frontend
+          image: swr.cn-north-4.myhuaweicloud.com/YOUR_ORG/contractguard-frontend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: contractguard
+spec:
+  selector:
+    app: contractguard
+    component: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: contractguard
+  namespace: contractguard
+  annotations:
+    kubernetes.io/elb.class: elb
+    kubernetes.io/elb.port: "443"
+spec:
+  ingressClassName: cce
+  tls:
+    - hosts:
+        - contractguard.example.com
+      secretName: contractguard-tls
+  rules:
+    - host: contractguard.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 8000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+  namespace: contractguard
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 65
