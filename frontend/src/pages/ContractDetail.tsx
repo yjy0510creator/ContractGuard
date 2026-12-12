@@ -29,18 +29,18 @@ import {
   clauseRef,
   formatDuration,
   relativeTime,
-  severityLabels,
   severityScore,
 } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 
 type Tab = "risks" | "document" | "negotiation" | "chat" | "compare";
 
-const tabs: { key: Tab; label: string }[] = [
-  { key: "risks", label: "审阅" },
-  { key: "document", label: "原文" },
-  { key: "negotiation", label: "谈判" },
-  { key: "chat", label: "问答" },
-  { key: "compare", label: "版本" },
+const tabs: { key: Tab; labelKey: string }[] = [
+  { key: "risks", labelKey: "detail.tab.risks" },
+  { key: "document", labelKey: "detail.tab.document" },
+  { key: "negotiation", labelKey: "detail.tab.negotiation" },
+  { key: "chat", labelKey: "detail.tab.chat" },
+  { key: "compare", labelKey: "detail.tab.compare" },
 ];
 
 const severityStyle: Record<Severity, string> = {
@@ -57,12 +57,13 @@ const severityBg: Record<Severity, string> = {
   low: "bg-moss",
 };
 
-function providerLabel(provider: string): string {
-  if (provider.startsWith("maas")) return "华为云 MaaS";
-  return "规则引擎 + Mock";
+function providerLabel(provider: string, t: (key: string) => string): string {
+  if (provider.startsWith("maas")) return "Huawei Cloud MaaS";
+  return t("provider.mock");
 }
 
 function Sev({ severity }: { severity: Severity }) {
+  const { t } = useI18n();
   return (
     <span
       className={clsx(
@@ -70,7 +71,7 @@ function Sev({ severity }: { severity: Severity }) {
         severityStyle[severity],
       )}
     >
-      {severityLabels[severity]}
+      {t(`risk.${severity}`)}
     </span>
   );
 }
@@ -144,6 +145,7 @@ function DocumentBody({
 export function ContractDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const contractId = Number(id);
   const [contract, setContract] = useState<ContractDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -440,40 +442,42 @@ export function ContractDetailPage() {
             <span className="h-2.5 w-px bg-line" />
             <span className="inline-flex items-center gap-1.5">
               <span className={contract.status === "completed" ? "h-1.5 w-1.5 bg-moss" : "h-1.5 w-1.5 bg-amber"} />
-              {contract.status === "completed" ? "已完成" : "审查中"}
+              {contract.status === "completed" ? t("common.completed") : t("common.analyzing")}
             </span>
           </div>
           <h1 className="mt-1.5 font-display text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">
             {contract.title}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate">
-            <span>相对方：{contract.counterparty || "未填写"}</span>
+            <span>
+              {t("detail.counterparty")}: {contract.counterparty || t("common.noCounterparty")}
+            </span>
             <span>{contract.contract_type}</span>
             {contract.meta?.language === "en" && (
               <span className="border border-ochre px-1 py-0.5 font-mono text-[7px] uppercase tracking-wider text-ochre">
                 EN
               </span>
             )}
-            <span>{contract.clauses.length} 条</span>
+            <span>{contract.clauses.length} {t("detail.clauses")}</span>
             <span>
               {String(contract.meta?.chars ?? "—")}
               {contract.meta?.language === "en" ? " chars" : " 字"}
             </span>
-            <span>审查于 {relativeTime(contract.analyzed_at)}</span>
+            <span>{t("detail.reviewed")} {relativeTime(contract.analyzed_at)}</span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={reanalyze} disabled={busy} className="btn-ghost">
             {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
-            重新审查
+            {t("detail.reanalyze")}
           </button>
           <Link to={`/app/contracts/${contract.id}/report`} className="btn-ghost">
             <Download size={13} />
-            导出报告
+            {t("detail.export")}
           </Link>
           <button onClick={() => setTab("compare")} className="btn-primary">
-            版本对比
+            {t("detail.compare")}
             <ArrowRight size={13} />
           </button>
         </div>
@@ -504,7 +508,7 @@ export function ContractDetailPage() {
         </div>
 
         <div className="border-b border-line py-5 lg:border-b-0 lg:border-r lg:px-6">
-          <div className="rule-label">审查结论</div>
+          <div className="rule-label">{t("detail.conclusion")}</div>
           <p className="mt-2 max-w-3xl font-display text-[12.5px] leading-6 text-ink/75">
             {contract.summary}
           </p>
@@ -521,7 +525,7 @@ export function ContractDetailPage() {
             <div className="rule-label">Engine</div>
             <span className="font-mono text-[8px] text-slate">{formatDuration(contract.analysis_ms)}</span>
           </div>
-          <div className="mt-2 text-[11px] font-medium">{providerLabel(contract.provider)}</div>
+          <div className="mt-2 text-[11px] font-medium">{providerLabel(contract.provider, t)}</div>
           <div className="mt-0.5 font-mono text-[8px] uppercase tracking-wider text-slate">
             {contract.model}
           </div>
@@ -539,7 +543,7 @@ export function ContractDetailPage() {
             onClick={() => setTab("negotiation")}
             className="mt-3 inline-flex items-center gap-1 text-[10px] font-medium text-seal hover:underline"
           >
-            查看谈判清单
+            {t("detail.viewNegotiation")}
             <ArrowRight size={10} />
           </button>
         </div>
@@ -565,7 +569,7 @@ export function ContractDetailPage() {
                   : "text-slate hover:text-ink",
               )}
             >
-              {item.label}
+              {t(item.labelKey)}
               {count !== undefined && (
                 <span className="ml-1.5 font-mono text-[8px] text-slate">{count}</span>
               )}
@@ -597,7 +601,7 @@ export function ContractDetailPage() {
                       : "border-line text-slate hover:border-ink/40 hover:text-ink",
                   )}
                 >
-                  {key === "all" ? "全部" : severityLabels[key]}
+                  {key === "all" ? t("detail.all") : t(`risk.${key}`)}
                 </button>
               ))}
             </div>
@@ -702,7 +706,7 @@ export function ContractDetailPage() {
 
                 <div className="space-y-5 px-4 py-4 sm:px-5">
                   <section>
-                    <div className="rule-label">风险说明</div>
+                    <div className="rule-label">{t("detail.riskNote")}</div>
                     <p className="mt-1.5 text-[10.5px] leading-5 text-ink/65">
                       {selected.description}
                     </p>
@@ -710,7 +714,7 @@ export function ContractDetailPage() {
 
                   <section>
                     <div className="flex items-center justify-between">
-                      <div className="rule-label">原文依据</div>
+                      <div className="rule-label">{t("detail.evidenceQuote")}</div>
                       {selectedClause && (
                         <button
                           onClick={() => setTab("document")}
@@ -727,7 +731,7 @@ export function ContractDetailPage() {
 
                   <section className="border border-moss/25 bg-moss/[0.035] p-3">
                     <div className="flex items-center justify-between">
-                      <div className="rule-label text-moss">建议修订</div>
+                      <div className="rule-label text-moss">{t("detail.suggestion")}</div>
                       <button
                         onClick={() => copy(selected.suggestion, "修订建议已复制")}
                         className="inline-flex items-center gap-1 font-mono text-[7.5px] uppercase tracking-wider text-moss hover:underline"
@@ -743,7 +747,7 @@ export function ContractDetailPage() {
 
                   <section>
                     <div className="flex items-center justify-between">
-                      <div className="rule-label">相似条款 / 先例</div>
+                      <div className="rule-label">{t("detail.similar")}</div>
                       <span className="font-mono text-[7px] uppercase tracking-wider text-slate">
                         {similarLoading ? "searching" : `${similar.length} found`}
                       </span>
@@ -793,11 +797,11 @@ export function ContractDetailPage() {
 
                   <div className="grid gap-3">
                     <section className="border-l-2 border-ochre/60 pl-3">
-                      <div className="rule-label">谈判话术</div>
+                      <div className="rule-label">{t("detail.negotiation")}</div>
                       <p className="mt-1 text-[10px] leading-5 text-ink/65">{selected.negotiation}</p>
                     </section>
                     <section className="border-l-2 border-seal/60 pl-3">
-                      <div className="rule-label text-seal">让步底线</div>
+                      <div className="rule-label text-seal">{t("detail.fallback")}</div>
                       <p className="mt-1 text-[10px] leading-5 text-ink/65">{selected.fallback}</p>
                     </section>
                   </div>
@@ -811,21 +815,23 @@ export function ContractDetailPage() {
                         onClick={() => updateFinding(selected, "ignored")}
                         className="border border-line px-2.5 py-1.5 text-[9.5px] text-slate transition hover:border-ink/30 hover:text-ink"
                       >
-                        忽略
+                        {t("detail.ignore")}
                       </button>
                       <button
                         onClick={() => updateFinding(selected, "resolved")}
                         className="inline-flex items-center gap-1 bg-moss px-2.5 py-1.5 text-[9.5px] font-medium text-white transition hover:bg-[#264d42]"
                       >
                         <Check size={10} />
-                        标记已解决
+                        {t("detail.resolve")}
                       </button>
                     </div>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="px-4 py-12 text-center text-[10.5px] text-slate">暂无批注</div>
+              <div className="px-4 py-12 text-center text-[10.5px] text-slate">
+                {t("detail.noAnnotations")}
+              </div>
             )}
           </aside>
         </div>
@@ -916,19 +922,19 @@ export function ContractDetailPage() {
                         </div>
                         <div className="mt-3 grid gap-4 lg:grid-cols-3">
                           <div>
-                            <div className="rule-label text-moss">建议修订</div>
+                            <div className="rule-label text-moss">{t("detail.suggestion")}</div>
                             <p className="mt-1 font-display text-[10px] leading-5 text-ink/65">
                               {finding.suggestion}
                             </p>
                           </div>
                           <div>
-                            <div className="rule-label">谈判话术</div>
+                            <div className="rule-label">{t("detail.negotiation")}</div>
                             <p className="mt-1 font-display text-[10px] leading-5 text-ink/65">
                               {finding.negotiation}
                             </p>
                           </div>
                           <div>
-                            <div className="rule-label text-seal">让步底线</div>
+                            <div className="rule-label text-seal">{t("detail.fallback")}</div>
                             <p className="mt-1 font-display text-[10px] leading-5 text-ink/65">
                               {finding.fallback}
                             </p>
@@ -948,7 +954,7 @@ export function ContractDetailPage() {
           <div id="chat-panel" className="flex min-h-[560px] flex-col border border-line bg-paper-3">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <div>
-                <div className="text-[11.5px] font-semibold">合同问答</div>
+                <div className="text-[11.5px] font-semibold">{t("detail.chatTitle")}</div>
                 <div className="mt-0.5 font-mono text-[7.5px] uppercase tracking-wider text-slate">
                   Answers grounded in this contract
                 </div>

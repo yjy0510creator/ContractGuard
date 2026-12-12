@@ -6,12 +6,13 @@ import { api } from "../lib/api";
 import type { ContractListItem, RiskLevel } from "../lib/types";
 import { UploadDialog } from "../components/UploadDialog";
 import { formatDate } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 
 const filters = [
-  { key: "all", label: "全部" },
-  { key: "high", label: "高风险" },
-  { key: "completed", label: "已完成" },
-  { key: "analyzing", label: "审查中" },
+  { key: "all", labelKey: "common.all" },
+  { key: "high", labelKey: "common.highRisk" },
+  { key: "completed", labelKey: "common.completed" },
+  { key: "analyzing", labelKey: "common.analyzing" },
 ];
 
 const riskText: Record<RiskLevel, string> = {
@@ -28,15 +29,9 @@ const riskBg: Record<RiskLevel, string> = {
   low: "bg-moss",
 };
 
-const riskName: Record<RiskLevel, string> = {
-  critical: "极高",
-  high: "高",
-  medium: "中",
-  low: "低",
-};
-
 export function Contracts() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [contracts, setContracts] = useState<ContractListItem[]>([]);
   const [samples, setSamples] = useState<
     { contract_id: number; title: string; risk_score: number; risk_level: string }[]
@@ -73,24 +68,22 @@ export function Contracts() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="rule-label">Contract files / {contracts.length}</div>
+          <div className="rule-label">{t("contracts.kicker", { count: contracts.length })}</div>
           <h1 className="mt-2 font-display text-[32px] font-semibold tracking-[-0.03em] sm:text-[38px]">
-            合同审查
+            {t("contracts.title")}
           </h1>
-          <p className="mt-1.5 text-[11.5px] text-slate">
-            所有合同的风险评分、审查状态与关键结论，都在这里。
-          </p>
+          <p className="mt-1.5 text-[11.5px] text-slate">{t("contracts.subtitle")}</p>
         </div>
         <button onClick={() => setUploadOpen(true)} className="btn-seal">
           <FilePlus2 size={13} />
-          审查新合同
+          {t("common.newReview")}
         </button>
       </div>
 
       {samples.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line py-3">
           <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-seal">
-            Sample files
+            {t("contracts.samples")}
           </span>
           {samples.slice(0, 3).map((sample) => (
             <button
@@ -126,7 +119,7 @@ export function Contracts() {
                   filter === item.key ? "font-medium text-ink" : "text-slate hover:text-ink",
                 )}
               >
-                {item.label}
+                {t(item.labelKey)}
                 <span className="ml-1 font-mono text-[8px] text-slate">{count}</span>
                 {filter === item.key && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-seal" />}
               </button>
@@ -141,7 +134,7 @@ export function Contracts() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索合同或相对方"
+            placeholder={t("contracts.searchPlaceholder")}
             className="w-full border border-line bg-paper-3 py-2 pl-7 pr-3 text-[10.5px] outline-none transition placeholder:text-slate/60 focus:border-ink"
           />
         </div>
@@ -155,23 +148,25 @@ export function Contracts() {
         </div>
       ) : visible.length === 0 ? (
         <div className="border border-line py-20 text-center">
-          <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate">No files</div>
-          <h3 className="mt-3 font-display text-[18px] font-semibold">没有找到匹配的合同</h3>
-          <p className="mt-1 text-[10.5px] text-slate">换个关键词，或上传一份新合同。</p>
+          <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate">
+            {t("contracts.noFiles")}
+          </div>
+          <h3 className="mt-3 font-display text-[18px] font-semibold">{t("contracts.empty")}</h3>
+          <p className="mt-1 text-[10.5px] text-slate">{t("contracts.emptyNote")}</p>
           <button onClick={() => setUploadOpen(true)} className="btn-seal mt-5">
             <FilePlus2 size={13} />
-            审查新合同
+            {t("common.newReview")}
           </button>
         </div>
       ) : (
         <div className="border border-line">
           <div className="hidden grid-cols-[44px_1fr_120px_110px_86px_100px_24px] border-b border-line bg-paper-2/50 px-4 py-2.5 font-mono text-[7.5px] uppercase tracking-[0.14em] text-slate md:grid">
-            <span>No.</span>
-            <span>Contract / Counterparty</span>
-            <span>Type</span>
-            <span>Risk</span>
-            <span>Findings</span>
-            <span>Updated</span>
+            <span>{t("contracts.tableNo")}</span>
+            <span>{t("contracts.tableContract")}</span>
+            <span>{t("contracts.tableType")}</span>
+            <span>{t("contracts.tableRisk")}</span>
+            <span>{t("contracts.tableFindings")}</span>
+            <span>{t("contracts.tableUpdated")}</span>
             <span />
           </div>
           <div className="divide-y divide-line/70">
@@ -192,7 +187,7 @@ export function Contracts() {
                     </span>
                   </span>
                   <span className="mt-1 block truncate text-[9.5px] text-slate">
-                    {contract.counterparty || "未填写相对方"}
+                    {contract.counterparty || t("common.noCounterparty")}
                   </span>
                 </span>
                 <span className="hidden text-[9.5px] text-slate md:block">{contract.contract_type}</span>
@@ -202,11 +197,11 @@ export function Contracts() {
                     {contract.risk_score}
                   </span>
                   <span className="font-mono text-[7px] uppercase text-slate">
-                    {riskName[contract.risk_level]}
+                    {t(`risk.${contract.risk_level}`)}
                   </span>
                 </span>
                 <span className="hidden font-mono text-[9px] text-slate md:block">
-                  {contract.finding_count} 项
+                  {contract.finding_count} {t("common.findings")}
                 </span>
                 <span className="hidden font-mono text-[8px] text-slate md:block">
                   {formatDate(contract.created_at)}

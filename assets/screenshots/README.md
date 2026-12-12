@@ -19,6 +19,8 @@
 | 13-precedents.png | 先例库 / 跨合同条款检索 |
 | 14-evaluation.png | 评估看板 / 规则回归指标 |
 | 15-english-contract.png | 英文合同审阅 / English rule pack |
+| 16-dashboard-en.png | 英文界面 / Review desk |
+| 17-detail-en.png | 英文界面 / Contract review |
 
 生成命令：
 

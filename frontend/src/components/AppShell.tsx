@@ -14,33 +14,35 @@ import {
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { clearSession } from "../lib/api";
+import { LanguageToggle, useI18n } from "../lib/i18n";
 import { useSession } from "../lib/session";
 
 const navigation = [
-  { to: "/app", label: "概览", index: "01", icon: LayoutDashboard, end: true },
-  { to: "/app/contracts", label: "合同审查", index: "02", icon: Files },
-  { to: "/app/rules", label: "风险规则", index: "03", icon: ShieldCheck },
-  { to: "/app/playbook", label: "审查策略", index: "04", icon: SlidersHorizontal },
-  { to: "/app/precedents", label: "先例库", index: "05", icon: Library },
-  { to: "/app/evaluation", label: "评估看板", index: "06", icon: BarChart3 },
+  { to: "/app", key: "nav.overview", index: "01", icon: LayoutDashboard, end: true },
+  { to: "/app/contracts", key: "nav.contracts", index: "02", icon: Files },
+  { to: "/app/rules", key: "nav.rules", index: "03", icon: ShieldCheck },
+  { to: "/app/playbook", key: "nav.playbook", index: "04", icon: SlidersHorizontal },
+  { to: "/app/precedents", key: "nav.precedents", index: "05", icon: Library },
+  { to: "/app/evaluation", key: "nav.evaluation", index: "06", icon: BarChart3 },
 ];
 
-function pageLabel(pathname: string): string {
-  if (pathname === "/app") return "审查台";
-  if (/^\/app\/contracts\/\d+/.test(pathname)) return "合同审阅";
-  if (pathname.startsWith("/app/contracts")) return "合同审查";
-  if (pathname.startsWith("/app/rules")) return "风险规则";
-  if (pathname.startsWith("/app/playbook")) return "审查策略";
-  if (pathname.startsWith("/app/precedents")) return "先例库";
-  if (pathname.startsWith("/app/evaluation")) return "评估看板";
-  return "审查台";
+function pageLabel(pathname: string, t: (key: string) => string): string {
+  if (pathname === "/app") return t("shell.overview");
+  if (/^\/app\/contracts\/\d+/.test(pathname)) return t("shell.contractReview");
+  if (pathname.startsWith("/app/contracts")) return t("shell.contracts");
+  if (pathname.startsWith("/app/rules")) return t("shell.rules");
+  if (pathname.startsWith("/app/playbook")) return t("shell.playbook");
+  if (pathname.startsWith("/app/precedents")) return t("shell.precedents");
+  if (pathname.startsWith("/app/evaluation")) return t("shell.evaluation");
+  return t("shell.overview");
 }
 
 function NavContent({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useI18n();
   return (
     <nav className="mt-8 flex-1">
       <div className="mb-3 flex items-center justify-between px-3">
-        <span className="rule-label">Workbench</span>
+        <span className="rule-label">{t("nav.workbench")}</span>
         <span className="font-mono text-[8px] text-slate/60">06</span>
       </div>
       <div className="border-t border-line">
@@ -70,7 +72,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
                   {item.index}
                 </span>
                 <item.icon size={14} className={isActive ? "text-ink" : "text-slate/50"} />
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1">{t(item.key)}</span>
                 {isActive && <span className="h-1 w-1 bg-seal" />}
               </>
             )}
@@ -85,6 +87,7 @@ export function AppShell() {
   const user = useSession();
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const logout = () => {
@@ -101,9 +104,9 @@ export function AppShell() {
 
         <div className="mt-7 border-y border-line px-2 py-3">
           <div className="rule-label">Workspace</div>
-          <div className="mt-1.5 text-[11px] font-medium">星澜智能 · 法务空间</div>
+          <div className="mt-1.5 text-[11px] font-medium">{t("workspace.name")}</div>
           <div className="mt-1 font-mono text-[8px] tracking-wider text-slate">
-            DEMO / HANGZHOU
+            {t("workspace.demo")}
           </div>
         </div>
 
@@ -117,7 +120,7 @@ export function AppShell() {
             </span>
           </div>
           <p className="mt-1.5 text-[9.5px] leading-4 text-slate/80">
-            离线 Mock 推理 · 可切换华为云 MaaS
+            {t("workspace.offline")}
           </p>
         </div>
 
@@ -134,7 +137,7 @@ export function AppShell() {
           <button
             onClick={logout}
             className="p-1 text-slate/50 transition hover:text-seal"
-            title="退出演示"
+            title={t("workspace.logout")}
           >
             <LogOut size={13} />
           </button>
@@ -178,13 +181,14 @@ export function AppShell() {
             <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
               <span className="hidden sm:inline">ContractGuard</span>
               <span className="hidden text-slate/40 sm:inline">/</span>
-              <span className="text-ink">{pageLabel(location.pathname)}</span>
+              <span className="text-ink">{pageLabel(location.pathname, t)}</span>
             </div>
 
             <div className="ml-auto flex items-center gap-4">
+              <LanguageToggle compact />
               <span className="hidden items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-wider text-slate sm:inline-flex">
                 <span className="h-1.5 w-1.5 bg-moss" />
-                22 rules online
+                {t("shell.rulesOnline")}
               </span>
               <span className="hidden h-4 w-px bg-line sm:block" />
               <div className="flex h-7 w-7 items-center justify-center border border-ink/25 font-display text-[11px] font-semibold">

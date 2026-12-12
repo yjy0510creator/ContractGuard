@@ -6,7 +6,8 @@ import type { DashboardSummary, RiskLevel } from "../lib/types";
 import { useSession } from "../lib/session";
 import { StatusBadge } from "../components/Badges";
 import { UploadDialog } from "../components/UploadDialog";
-import { formatDate, riskLabels } from "../lib/format";
+import { formatDate } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 
 const riskColor: Record<RiskLevel, string> = {
   critical: "bg-seal",
@@ -22,17 +23,18 @@ const riskText: Record<RiskLevel, string> = {
   low: "text-moss",
 };
 
-function greeting(): string {
+function greetingKey(): string {
   const hour = new Date().getHours();
-  if (hour < 6) return "夜深了";
-  if (hour < 12) return "上午好";
-  if (hour < 18) return "下午好";
-  return "晚上好";
+  if (hour < 6) return "dashboard.night";
+  if (hour < 12) return "dashboard.morning";
+  if (hour < 18) return "dashboard.afternoon";
+  return "dashboard.evening";
 }
 
 export function Dashboard() {
   const user = useSession();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -41,7 +43,7 @@ export function Dashboard() {
     api
       .dashboard()
       .then(setData)
-      .catch((err) => setError(err instanceof Error ? err.message : "加载失败"));
+      .catch((err) => setError(err instanceof Error ? err.message : t("common.failed")));
   }, []);
 
   if (!data) {
@@ -66,21 +68,25 @@ export function Dashboard() {
     <div className="space-y-7">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <div className="rule-label">Review desk / {date}</div>
+          <div className="rule-label">{t("dashboard.kicker")} / {date}</div>
           <h1 className="mt-2 font-display text-[32px] font-semibold tracking-[-0.03em] sm:text-[38px]">
-            审查台
+            {t("dashboard.title")}
           </h1>
           <p className="mt-1.5 text-[11.5px] text-slate">
-            {greeting()}，{user.name.slice(0, 1)}总。今天先处理 {data.high_risk_count} 份高风险合同。
+            {t("dashboard.greeting", {
+              greeting: t(greetingKey()),
+              name: user.name.slice(0, 1),
+              count: data.high_risk_count,
+            })}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Link to="/app/contracts" className="btn-ghost">
-            全部合同
+            {t("dashboard.allContracts")}
           </Link>
           <button onClick={() => setUploadOpen(true)} className="btn-seal">
             <FilePlus2 size={13} />
-            审查新合同
+            {t("common.newReview")}
           </button>
         </div>
       </div>
@@ -88,14 +94,31 @@ export function Dashboard() {
       {/* Ledger strip */}
       <section className="grid grid-cols-2 border-y border-line lg:grid-cols-4">
         {[
-          ["合同总数", data.total_contracts, "份", `已完成 ${data.completed_contracts} 份`],
-          ["平均风险分", data.avg_risk_score, "/ 100", "分数越低，风险越高"],
-          ["高风险合同", data.high_risk_count, "份", `${data.critical_findings} 项极高风险`],
           [
-            "预计节省工时",
+            t("dashboard.total"),
+            data.total_contracts,
+            t("dashboard.totalUnit"),
+            t("dashboard.totalNote", { count: data.completed_contracts }),
+          ],
+          [
+            t("dashboard.avgRisk"),
+            data.avg_risk_score,
+            t("dashboard.avgRiskUnit"),
+            t("dashboard.avgRiskNote"),
+          ],
+          [
+            t("dashboard.highRisk"),
+            data.high_risk_count,
+            t("dashboard.highRiskUnit"),
+            t("dashboard.highRiskNote", { count: data.critical_findings }),
+          ],
+          [
+            t("dashboard.saved"),
             data.estimated_hours_saved,
-            "小时",
-            `平均审查 ${data.avg_analysis_seconds < 1 ? "<1" : data.avg_analysis_seconds}s`,
+            t("dashboard.savedUnit"),
+            t("dashboard.savedNote", {
+              seconds: data.avg_analysis_seconds < 1 ? "<1" : data.avg_analysis_seconds,
+            }),
           ],
         ].map(([label, value, unit, note], index) => (
           <div
@@ -122,14 +145,14 @@ export function Dashboard() {
           <section className="panel">
             <div className="flex items-center justify-between border-b border-line px-4 py-3.5 sm:px-5">
               <div>
-                <div className="text-[12px] font-semibold">审查队列</div>
-                <div className="mt-0.5 text-[9.5px] text-slate">按创建时间排序 / 点击进入审阅</div>
+                <div className="text-[12px] font-semibold">{t("dashboard.queue")}</div>
+                <div className="mt-0.5 text-[9.5px] text-slate">{t("dashboard.queueNote")}</div>
               </div>
               <Link
                 to="/app/contracts"
                 className="inline-flex items-center gap-1 font-mono text-[8px] uppercase tracking-wider text-slate hover:text-ink"
               >
-                All files
+                {t("dashboard.allFiles")}
                 <ArrowRight size={11} />
               </Link>
             </div>
@@ -151,7 +174,7 @@ export function Dashboard() {
                       </span>
                     </span>
                     <span className="mt-1 flex items-center gap-2 text-[9.5px] text-slate">
-                      <span className="truncate">{contract.counterparty || "未填写相对方"}</span>
+                      <span className="truncate">{contract.counterparty || t("common.noCounterparty")}</span>
                       <span className="h-2 w-px bg-line" />
                       <span>{formatDate(contract.created_at)}</span>
                       <span className="hidden sm:inline">
@@ -161,7 +184,7 @@ export function Dashboard() {
                   </span>
                   <span className="hidden items-center gap-2 sm:flex">
                     <span className="font-mono text-[10px] tabular-nums text-slate">
-                      {contract.finding_count} 项
+                      {contract.finding_count} {t("common.findings")}
                     </span>
                   </span>
                   <span className="hidden items-center justify-end gap-2 sm:flex">
@@ -184,11 +207,11 @@ export function Dashboard() {
           <section className="panel p-4 sm:p-5">
             <div className="flex items-start justify-between">
               <div>
-                <div className="text-[12px] font-semibold">近 7 天审查量</div>
-                <div className="mt-0.5 text-[9.5px] text-slate">柱高为审查量，数字为平均风险分</div>
+                <div className="text-[12px] font-semibold">{t("dashboard.trend")}</div>
+                <div className="mt-0.5 text-[9.5px] text-slate">{t("dashboard.trendNote")}</div>
               </div>
               <div className="font-mono text-[8px] uppercase tracking-wider text-slate">
-                Last 7 days
+                {t("dashboard.last7")}
               </div>
             </div>
             <div className="mt-5 grid h-[150px] grid-cols-7 items-end gap-2 border-b border-line pb-0">
@@ -221,8 +244,8 @@ export function Dashboard() {
           <section className="panel p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-[12px] font-semibold">风险分布</div>
-                <div className="mt-0.5 text-[9.5px] text-slate">已完成审查的合同</div>
+                <div className="text-[12px] font-semibold">{t("dashboard.distribution")}</div>
+                <div className="mt-0.5 text-[9.5px] text-slate">{t("dashboard.distributionNote")}</div>
               </div>
               <span className="font-display text-[22px] font-semibold">{totalRisk}</span>
             </div>
@@ -243,7 +266,7 @@ export function Dashboard() {
               {(Object.keys(data.risk_distribution) as RiskLevel[]).map((level) => (
                 <div key={level} className="flex items-center gap-2 text-[10px]">
                   <span className={`h-1.5 w-1.5 ${riskColor[level]}`} />
-                  <span className="text-slate">{riskLabels[level]}</span>
+                  <span className="text-slate">{t(`risk.${level}`)}</span>
                   <span className="ml-auto font-mono text-[10px] text-ink">
                     {data.risk_distribution[level]}
                   </span>
@@ -255,9 +278,9 @@ export function Dashboard() {
           {/* Categories */}
           <section className="panel p-4 sm:p-5">
             <div className="flex items-center justify-between">
-              <div className="text-[12px] font-semibold">高频风险</div>
+              <div className="text-[12px] font-semibold">{t("dashboard.categories")}</div>
               <span className="font-mono text-[8px] uppercase tracking-wider text-slate">
-                {data.total_findings} findings
+                {data.total_findings} {t("dashboard.categoriesUnit")}
               </span>
             </div>
             <div className="mt-4 space-y-3">
@@ -286,44 +309,41 @@ export function Dashboard() {
 
           {/* Version timeline */}
           <section className="panel p-4 sm:p-5">
-            <div className="text-[12px] font-semibold">版本变化</div>
+            <div className="text-[12px] font-semibold">{t("dashboard.versions")}</div>
             <div className="mt-4 border-l border-line pl-4">
               <div className="relative pb-5">
                 <span className="absolute -left-[21px] top-1 h-2 w-2 bg-seal" />
                 <div className="font-mono text-[8px] uppercase tracking-wider text-seal">
-                  V1 / 对方版本
+                  {t("dashboard.v1")}
                 </div>
                 <div className="mt-1 flex items-baseline gap-2">
                   <span className="font-display text-[24px] font-semibold text-seal">35</span>
-                  <span className="text-[9px] text-slate">20 项风险</span>
+                  <span className="text-[9px] text-slate">{t("dashboard.v1Note")}</span>
                 </div>
               </div>
               <div className="relative">
                 <span className="absolute -left-[21px] top-1 h-2 w-2 bg-moss" />
                 <div className="font-mono text-[8px] uppercase tracking-wider text-moss">
-                  V2 / 我方修订
+                  {t("dashboard.v2")}
                 </div>
                 <div className="mt-1 flex items-baseline gap-2">
                   <span className="font-display text-[24px] font-semibold text-moss">96</span>
-                  <span className="text-[9px] text-slate">19 项已解决</span>
+                  <span className="text-[9px] text-slate">{t("dashboard.v2Note")}</span>
                 </div>
               </div>
             </div>
           </section>
 
           <section className="border-l-2 border-seal py-1 pl-4">
-            <div className="rule-label text-seal">今日建议</div>
+            <div className="rule-label text-seal">{t("dashboard.advice")}</div>
             <p className="mt-2 text-[10.5px] leading-5 text-ink/70">
-              先处理恒泰 SaaS 合同的
-              <strong className="font-medium text-ink">责任上限</strong>与
-              <strong className="font-medium text-ink">单方解除</strong>，
-              再约 30 分钟电话沟通。
+              {t("dashboard.adviceText")}
             </p>
             <Link
               to="/app/contracts"
               className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-seal hover:underline"
             >
-              去处理
+              {t("dashboard.adviceLink")}
               <ArrowRight size={11} />
             </Link>
           </section>

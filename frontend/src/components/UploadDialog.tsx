@@ -4,27 +4,18 @@ import clsx from "clsx";
 import { ArrowRight, Check, FileText, Loader2, UploadCloud, X } from "lucide-react";
 import { api, ApiError, streamContractEvents } from "../lib/api";
 import type { AnalysisEvent } from "../lib/api";
+import { useI18n } from "../lib/i18n";
 
 const contractTypes = [
-  "服务合同",
-  "采购合同",
-  "开发合同",
-  "保密协议",
-  "劳动合同",
-  "其他合同",
-  "Service Agreement",
-  "NDA",
-  "Purchase Agreement",
-  "Development Agreement",
+  { value: "服务合同", key: "upload.service" },
+  { value: "采购合同", key: "upload.purchase" },
+  { value: "开发合同", key: "upload.development" },
+  { value: "保密协议", key: "upload.nda" },
+  { value: "劳动合同", key: "upload.employment" },
+  { value: "其他合同", key: "upload.other" },
 ];
 
-const stages = [
-  { key: "segmenting", label: "解析文档结构与条款" },
-  { key: "rules", label: "规则引擎扫描 22 类风险" },
-  { key: "llm", label: "大模型语义复核与解释" },
-  { key: "saving", label: "生成修订建议与谈判话术" },
-  { key: "completed", label: "输出风险报告" },
-];
+const stageKeys = ["segmenting", "rules", "llm", "saving", "completed"];
 
 interface Sample {
   key: string;
@@ -44,6 +35,7 @@ export function UploadDialog({
   onClose: () => void;
 }) {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -83,11 +75,11 @@ export function UploadDialog({
     if (!next) return;
     const suffix = next.name.split(".").pop()?.toLowerCase();
     if (!["pdf", "docx", "txt", "md"].includes(suffix ?? "")) {
-      setError("仅支持 PDF、DOCX、TXT、Markdown 格式");
+      setError(t("upload.fileType"));
       return;
     }
     if (next.size > 20 * 1024 * 1024) {
-      setError("文件不能超过 20MB");
+      setError(t("upload.tooLarge"));
       return;
     }
     setError("");
@@ -97,7 +89,7 @@ export function UploadDialog({
 
   const submit = async () => {
     if (!file) {
-      setError("请先选择一份合同文件");
+      setError(t("upload.chooseFile"));
       return;
     }
     setSubmitting(true);
@@ -110,7 +102,7 @@ export function UploadDialog({
     const terminalState: { current: AnalysisEvent | null } = { current: null };
 
     const handleEvent = (event: AnalysisEvent) => {
-      const index = stages.findIndex((item) => item.key === event.stage);
+      const index = stageKeys.findIndex((key) => key === event.stage);
       if (index >= 0) setStage(index);
       setProgress(typeof event.progress === "number" ? event.progress : 0);
       if (event.status === "completed" || event.status === "failed") {
@@ -141,13 +133,13 @@ export function UploadDialog({
 
       if (!terminalState.current || terminalState.current.status !== "completed") {
         throw new Error(
-          terminalState.current?.error || "审查超时，请稍后在合同列表中查看",
+          terminalState.current?.error || t("upload.timeout"),
         );
       }
 
       const remaining = 2200 - (Date.now() - started);
       if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
-      setStage(stages.length - 1);
+      setStage(stageKeys.length - 1);
       setProgress(100);
       await new Promise((resolve) => setTimeout(resolve, 260));
       onClose();
@@ -157,7 +149,7 @@ export function UploadDialog({
       setSubmitting(false);
       setStage(0);
       setProgress(0);
-      setError(err instanceof ApiError ? err.message : "审查失败，请稍后重试");
+      setError(err instanceof ApiError ? err.message : t("upload.failed"));
     }
   };
 
@@ -174,11 +166,9 @@ export function UploadDialog({
           <div>
             <div className="rule-label">New review / upload</div>
             <h2 className="mt-1.5 font-display text-[26px] font-semibold tracking-[-0.02em]">
-              审查一份新合同
+              {t("upload.title")}
             </h2>
-            <p className="mt-1 text-[10.5px] text-slate">
-              上传合同，获得条款级风险清单、修订建议与谈判话术。
-            </p>
+            <p className="mt-1 text-[10.5px] text-slate">{t("upload.subtitle")}</p>
           </div>
           <button
             onClick={onClose}
@@ -199,10 +189,10 @@ export function UploadDialog({
               <div className="mt-6 font-mono text-[8px] uppercase tracking-[0.2em] text-seal">
                 Reviewing / please wait
               </div>
-              <h3 className="mt-1.5 font-display text-[22px] font-semibold">正在逐条审查</h3>
-              <p className="mt-1 text-[10.5px] text-slate">
-                规则引擎与法律大模型并行工作，通常不到 90 秒。
-              </p>
+              <h3 className="mt-1.5 font-display text-[22px] font-semibold">
+                {t("upload.reviewing")}
+              </h3>
+              <p className="mt-1 text-[10.5px] text-slate">{t("upload.reviewingNote")}</p>
 
               <div className="mt-6 w-full">
                 <div className="flex items-center justify-between font-mono text-[8px] uppercase tracking-wider text-slate">
@@ -218,9 +208,9 @@ export function UploadDialog({
               </div>
 
               <div className="mt-5 w-full border border-line">
-                {stages.map((item, index) => (
+                {stageKeys.map((key, index) => (
                   <div
-                    key={item.key}
+                    key={key}
                     className={clsx(
                       "flex items-center gap-3 border-b border-line/70 px-3.5 py-2.5 text-left text-[10.5px] last:border-b-0",
                       index < stage
@@ -239,7 +229,7 @@ export function UploadDialog({
                         <span className="font-mono text-[8px]">0{index + 1}</span>
                       )}
                     </span>
-                    <span className="flex-1">{item.label}</span>
+                    <span className="flex-1">{t(`upload.stage.${key}`)}</span>
                     {index < stage && (
                       <span className="font-mono text-[7.5px] uppercase tracking-wider">done</span>
                     )}
@@ -286,7 +276,7 @@ export function UploadDialog({
                       {file.name}
                     </div>
                     <div className="mt-1 font-mono text-[8px] uppercase tracking-wider text-slate">
-                      {(file.size / 1024).toFixed(0)} KB · 点击重新选择
+                      {(file.size / 1024).toFixed(0)} KB · {t("upload.reselect")}
                     </div>
                   </>
                 ) : (
@@ -295,7 +285,7 @@ export function UploadDialog({
                       <UploadCloud size={19} />
                     </div>
                     <div className="mt-3 text-[11.5px] font-medium">
-                      拖拽合同到这里，或点击选择
+                      {t("upload.drop")}
                     </div>
                     <div className="mt-1 font-mono text-[8px] uppercase tracking-wider text-slate">
                       PDF / DOCX / TXT · max 20MB
@@ -305,7 +295,7 @@ export function UploadDialog({
               </div>
 
               <div className="mt-3 border-l-2 border-seal pl-3 text-[9px] leading-4 text-slate">
-                文件仅用于本次审查，不用于模型训练；演示环境使用本地加密存储。
+                {t("upload.privacy")}
               </div>
 
               {samples.length > 0 && (
@@ -335,29 +325,29 @@ export function UploadDialog({
               <div className="space-y-4">
                 <div>
                   <label className="mb-1.5 block font-mono text-[8px] uppercase tracking-wider text-slate">
-                    合同名称
+                    {t("upload.name")}
                   </label>
                   <input
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
-                    placeholder="例如：恒泰 SaaS 服务采购合同"
+                    placeholder={t("upload.namePlaceholder")}
                     className="input"
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block font-mono text-[8px] uppercase tracking-wider text-slate">
-                    相对方
+                    {t("upload.counterparty")}
                   </label>
                   <input
                     value={counterparty}
                     onChange={(event) => setCounterparty(event.target.value)}
-                    placeholder="对方公司名称"
+                    placeholder={t("upload.counterpartyPlaceholder")}
                     className="input"
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block font-mono text-[8px] uppercase tracking-wider text-slate">
-                    合同类型
+                    {t("upload.type")}
                   </label>
                   <select
                     value={contractType}
@@ -365,7 +355,9 @@ export function UploadDialog({
                     className="select"
                   >
                     {contractTypes.map((item) => (
-                      <option key={item}>{item}</option>
+                      <option key={item.value} value={item.value}>
+                        {t(item.key)}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -378,7 +370,7 @@ export function UploadDialog({
               )}
 
               <button onClick={submit} className="btn-seal mt-6 w-full" disabled={!file}>
-                开始审查
+                {t("upload.start")}
                 <ArrowRight size={13} />
               </button>
               <p className="mt-3 text-center font-mono text-[7.5px] uppercase tracking-wider text-slate">
