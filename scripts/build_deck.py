@@ -557,15 +557,15 @@ page(s, 8)
 # ----------------------------------------------------------------------------
 s = prs.slides.add_slide(BLANK)
 bg(s, INK)
-section(s, "08 / 华为云（可选生产架构）", dark=True)
-tb(s, 0.7, 1.0, 7.0, 1.1, "如果要上生产，\n可以这样落在华为云。", 28, PAPER, SERIF, bold=True, line_spacing=1.25)
-tb(s, 0.7, 2.48, 5.6, 0.7, "本次提交以 CodeArts + 本地可复现为主；\nRDS / DCS / OBS / CCE 是可选生产映射，不在本次演示中冒充已部署。", 10.0, RGBColor(0xB9, 0xC1, 0xC8), SANS, line_spacing=1.5)
+section(s, "08 / 华为云（最小合规）", dark=True)
+tb(s, 0.7, 1.0, 7.0, 1.1, "最小合规：\nCodeArts + RDS + Redis + 云上部署。", 27, PAPER, SERIF, bold=True, line_spacing=1.25)
+tb(s, 0.7, 2.48, 5.6, 0.8, "赛题明确要求：CodeArts 必选、用 Skills 开通 RDS/Redis、作品云上部署。\nCCE / OBS 可选；当前仍需补齐 RDS/Redis 与云上部署。", 9.8, RGBColor(0xB9, 0xC1, 0xC8), SANS, line_spacing=1.5)
 # layers
 layers = [
-    ("接入层", "React SPA · Nginx · ELB Ingress / HTTPS", "可选"),
-    ("应用层", "FastAPI · 规则引擎 · 审查编排 · 报告", "可选"),
-    ("智能层", "MaaS · 结构化输出 · 失败回退", "可选"),
-    ("数据层", "RDS PostgreSQL · Redis · OBS", "可选"),
+    ("接入层", "React SPA · Nginx · ELB Ingress / HTTPS", "ECS/CCE"),
+    ("应用层", "FastAPI · 规则引擎 · 审查编排 · 报告", "ECS/CCE"),
+    ("智能层", "MaaS · 结构化输出 · 失败回退", "MaaS 可选"),
+    ("数据层", "RDS PostgreSQL · Redis", "必需"),
 ]
 y = 3.35
 for name, desc, tag in layers:
@@ -576,12 +576,12 @@ for name, desc, tag in layers:
     y += 0.78
 # right product chips
 products = [
-    ("MaaS", "合同语义复核 / 解释 / 话术（可选）"),
-    ("RDS PostgreSQL", "用户 / 合同 / 风险 / 审计（可选）"),
-    ("Redis DCS", "缓存 / 限流（可选）"),
+    ("MaaS", "合同语义复核（可选，建议真调）"),
+    ("RDS PostgreSQL", "用户 / 合同 / 风险 / 审计（必需）"),
+    ("Redis DCS", "缓存 / 限流（必需）"),
     ("OBS", "合同原文件（可选）"),
-    ("CCE + SWR", "容器部署（可选）"),
-    ("CodeArts", "本次已用：Agent + 测试"),
+    ("CCE + SWR", "容器部署（可选；ECS 也可）"),
+    ("CodeArts", "Agent + Skills + 测试（必选）"),
 ]
 x, y = 6.95, 3.2
 for i, (name, desc) in enumerate(products):
@@ -594,7 +594,7 @@ for i, (name, desc) in enumerate(products):
     tb(s, bx + 0.15, by + 0.36, 2.45, 0.22, desc, 7, RGBColor(0xA9, 0xB3, 0xBD), SANS)
 # bottom
 rect(s, 0.7, 6.55, 11.95, 0.38, fill=RGBColor(0x16, 0x28, 0x3A), line=None, radius=0.04)
-tb(s, 0.95, 6.64, 11.4, 0.2, "本次提交：CodeArts Agent + 本地可复现 Demo（PostgreSQL/pgvector + Redis 便携版 + Mock）；云资源为可选生产架构", 7.4, RGBColor(0xC8, 0xCE, 0xD4), SANS)
+tb(s, 0.95, 6.64, 11.4, 0.2, "当前已完成：CodeArts Agent + 28 tests + 本地 Demo；待完成：RDS/DCS 开通 + 云上部署（CCE/OBS 可选）", 7.4, RGBColor(0xC8, 0xCE, 0xD4), SANS)
 page(s, 9, dark=True)
 
 # ----------------------------------------------------------------------------
