@@ -40,6 +40,15 @@ SAMPLES = [
         "days_ago": 9,
     },
     {
+        "key": "nda_en",
+        "file": "05_nda_en.txt",
+        "title": "Mutual NDA (English)",
+        "counterparty": "Acme Industrial Inc.",
+        "type": "NDA",
+        "version": "V1",
+        "days_ago": 2,
+    },
+    {
         "key": "saas_r1",
         "file": "04_saas_revised.txt",
         "title": "恒泰商业集团 SaaS 服务采购合同（修订版）",

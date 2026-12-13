@@ -1,0 +1,21 @@
+MUTUAL NON-DISCLOSURE AGREEMENT
+
+This Mutual Non-Disclosure Agreement (the "Agreement") is entered into by and between Xinglan Intelligent Technology (Hangzhou) Co., Ltd. ("Supplier") and Acme Industrial Inc. ("Client").
+
+1. Confidentiality
+The Receiving Party shall keep all confidential information secret and shall not disclose it to any third party without the prior written consent of the Disclosing Party. The confidentiality obligations shall survive indefinitely.
+
+2. Liability
+The Receiving Party shall have unlimited liability for all losses, claims and damages arising out of or in connection with this Agreement. The Receiving Party shall indemnify the Client for any and all losses, including indirect and consequential damages.
+
+3. Term
+This Agreement shall automatically renew for successive one-year periods unless either party gives written notice of non-renewal at least 30 days before the end of the then-current term.
+
+4. Intellectual Property
+All intellectual property in the deliverables, including pre-existing tools and reusable components, shall be owned by the Client. The Supplier assigns all right, title and interest in such intellectual property to the Client.
+
+5. Payment
+The Client shall pay each invoice within 90 days after receipt. The Supplier shall bear all costs of collection, including legal fees.
+
+6. Governing Law
+This Agreement shall be governed by the laws of the State of Delaware, and the parties submit to the exclusive jurisdiction of the courts located in the Client's domicile.

@@ -22,7 +22,7 @@
 
 ## 截图与素材
 
-`assets/screenshots/` 包含 11 张产品截图：
+`assets/screenshots/` 包含 20 张产品截图：
 
 1. `01-landing.png` 首页
 2. `02-landing-full.png` 首页全页

@@ -126,7 +126,7 @@
 > 演示账号：`demo@contractguard.cn` / `Demo@2026`（进入工作台会自动登录）
 
 1. **首页（30 秒）**：讲清楚“中小企业没有法务、合同风险在签字后爆发”的问题，展示一份 35 分的极高风险合同。
-2. **概览（30 秒）**：4 份合同、平均风险分、高风险合同、预计节省工时；展示风险趋势与高频风险类型。
+2. **概览（30 秒）**：5 份合同、平均风险分、高风险合同、预计节省工时；展示风险趋势与高频风险类型。
 3. **打开「恒泰 SaaS 服务采购合同」（2 分钟）**：
    - 35/100，极高风险，20 项风险，其中 3 项极高、8 项高。
    - 点开「责任范围无上限 / 无限连带责任」：原文依据、修订文本、谈判话术、让步底线。
@@ -239,16 +239,17 @@ docker compose up --build
 # 打开 http://localhost:8080
 ```
 
-Compose 使用 PostgreSQL 16 与 Redis 7，更接近生产环境。首次启动会自动建表并写入 4 份示例合同。
+Compose 使用 PostgreSQL 16 与 Redis 7，更接近生产环境。首次启动会自动建表并写入 5 份示例合同。
 
 ### 演示数据
 
 | # | 合同 | 评分 | 说明 |
 | --- | --- | --- | --- |
 | 1 | 恒泰商业集团 SaaS 服务采购合同 | 35 / 极高 | 对方版本，20 项风险，适合演示“发现问题” |
-| 2 | 云帆医疗智慧随访系统开发合同 | 59 / 高 | 开发合同，5 项风险，适合演示“中等风险” |
+| 2 | 云帆医疗智慧随访系统开发合同 | 59 / 高 | 开发合同，4 项风险，适合演示“中等风险” |
 | 3 | 前海智造双向保密协议 | 59 / 高 | NDA，4 项风险 |
-| 4 | 恒泰 SaaS 合同（修订版） | 96 / 低 | 我方修订，1 项风险，适合演示“版本对比” |
+| 4 | Mutual NDA (English) | 39 / 极高 | 英文合同，6 项风险，适合演示英文规则包与英文报告 |
+| 5 | 恒泰 SaaS 合同（修订版） | 96 / 低 | 我方修订，1 项风险，适合演示“版本对比” |
 
 ### 接入华为云 MaaS
 
@@ -307,7 +308,7 @@ LLM_MODEL=deepseek-v3
 | 使用华为云码道 CodeArts 代码智能体（必选） | 提供 Agent 指令、3 个可执行 Skills、开发提示词与复现步骤 | `codearts/`、`docs/08-CodeArts使用说明.md` |
 | 基于已有智能体和 Skills 快速开通 RDS / Redis | `rds-redis-provision` Skill：安全组、实例、账号、连接串、验证 | `codearts/skills/rds-redis-provision/SKILL.md` |
 | 基于 Skills 在华为云快速部署 | `deploy-to-cce` Skill：构建、推送 SWR、kubectl、探针、回滚 | `codearts/skills/deploy-to-cce/SKILL.md` |
-| 云上部署，可视化 Demo 展示核心功能与交互 | React 工作台 + 4 份示例合同 + 完整截图 | `assets/screenshots/` |
+| 云上部署，可视化 Demo 展示核心功能与交互 | React 工作台 + 5 份示例合同 + 完整截图 | `assets/screenshots/` |
 | 体现需求理解、代码生成、项目构建、问题修复、部署上线 | 开发记录模板、测试、构建、部署检查清单 | `docs/08-CodeArts使用说明.md` |
 | 开源至 Gitee / GitHub | Apache-2.0、CONTRIBUTING、SECURITY、演示脚本 | `LICENSE`、`CONTRIBUTING.md` |
 | 项目源码、依赖环境、部署指导、使用文档、许可证、Demo 截图/视频 | 全部具备；视频脚本见演示文档 | `README.md`、`docs/` |
@@ -339,7 +340,7 @@ ContractGuard/
 │   │       └── storage.py          # 本地 / OBS 存储
 │   ├── data/
 │   │   ├── rules.json              # 22 条风险规则
-│   │   └── samples/                # 4 份虚构示例合同
+│   │   └── samples/                # 5 份虚构示例合同
 │   └── tests/                      # pytest
 ├── frontend/
 │   ├── src/
@@ -372,7 +373,7 @@ npm run build
 已验证：
 
 - 登录、鉴权、用户数据隔离
-- 4 份示例合同自动审查与种子数据
+- 5 份示例合同自动审查与种子数据
 - 合同上传（multipart）、PDF/DOCX/TXT 解析
 - 风险列表、原文对照、条款定位
 - 合同问答、引用条款

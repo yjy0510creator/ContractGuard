@@ -40,7 +40,7 @@ await page.waitForSelector("text=审查队列");
 await shot("03-dashboard");
 
 await page.goto(`${base}/app/contracts`, { waitUntil: "networkidle" });
-await page.waitForSelector("text=Sample files");
+await page.waitForSelector("text=示例文件");
 await shot("04-contracts");
 
 await page.goto(`${base}/app/contracts/1`, { waitUntil: "networkidle" });
