@@ -31,21 +31,39 @@
 
 如果订单页显示“包月 / 1 个月”，先取消，改按需。
 
-## 2026-12-13 创建尝试
+## 2026-12-13 创建成功
 
-已执行一次 apply，在 ECS 创建阶段失败：
-
-```text
-Submit order failed, Insufficient account balance. Top up your account.
-```
-
-失败前已创建 VPC / 子网 / 安全组 / EIP / keypair；随后执行 `destroy.py` 清理：
+充值后第二次 apply 成功：
 
 ```text
-Resources: 0 added, 0 changed, 9 destroyed
+region: cn-north-4
+ECS: ed2a8616-6918-48ba-9b25-9a6bf7717e04
+public IP: 1.92.157.177
+app: http://1.92.157.177:8080
+health: {"database":"postgresql+psycopg","cache":"redis"}
 ```
 
-Terraform state 已为空，没有 ECS 在运行。充值后需要重新执行 apply。
+这是 ECS 单机 Docker Compose：
+
+```text
+backend + frontend + PostgreSQL(pgvector) + Redis
+```
+
+没有使用 RDS / DCS。
+
+### 演示后清理
+
+录屏/截图完成后执行：
+
+```powershell
+$py = "E:\HuaweiICT2026\ContractGuard\backend\.venv\Scripts\python.exe"
+
+& $py "E:\HuaweiICT2026\auto-deploy-main-scripts\scripts\destroy.py" `
+  --workdir "E:\HuaweiICT2026\.auto-deploy-contractguard-cn4\terraform" `
+  --auto-approve
+```
+
+然后在费用中心确认 ECS / EIP 已释放。
 
 ## 前置
 

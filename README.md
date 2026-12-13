@@ -282,7 +282,7 @@ LLM_MODEL=deepseek-v3
 
 ## 华为云部署与 CodeArts
 
-> **当前事实**：已在 CodeArts IDE / Agent 中跑通 28 passed 与前端构建；RDS / DCS 与云上部署为赛题要求，当前账号权限不足，**尚未完成**；CCE / OBS 为可选。不要把未部署的资源写进答辩材料。
+> **当前事实**：已完成 ECS 单机云上部署（`cn-north-4`，Docker Compose 内含 PostgreSQL/pgvector + Redis），并跑通 28 passed 与前端构建；**没有使用 RDS / DCS / CCE / OBS**，材料里不要写成这些服务。
 
 | 文档 / 资产 | 内容 |
 | --- | --- |
@@ -367,7 +367,7 @@ ContractGuard/
 ├── codearts/                       # Agent 指令 + 3 个 Skills
 ├── deploy/                         # K8s、CodeArts Pipeline
 ├── docs/                           # 产品 / 架构 / 部署 / 演示 / 商业 / 答辩
-├── assets/screenshots/             # 21 张截图（含 CodeArts Agent、双语界面、英文合同、先例库、评估看板、移动端）
+├── assets/screenshots/             # 23 张截图（含云上 Demo、CodeArts Agent、双语界面、英文合同、先例库、评估看板）
 ├── docker-compose.yml
 └── README.md
 ```

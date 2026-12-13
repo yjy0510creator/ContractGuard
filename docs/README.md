@@ -52,5 +52,7 @@
 19. `19-playbook-en.png` 英文界面 / Review playbook
 20. `20-landing-en.png` 英文界面 / Landing
 21. `21-codearts-agent.png` CodeArts Agent 运行测试与构建
+26. `26-cloud-landing.png` 华为云 ECS 上的 Landing
+27. `27-cloud-dashboard.png` 华为云 ECS 上的工作台
 
 `12-mobile-landing.png` 为移动端首页。
