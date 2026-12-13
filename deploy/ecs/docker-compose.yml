@@ -13,7 +13,11 @@ services:
       - uploads:/app/data/uploads
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"
       interval: 15s
       timeout: 5s
       retries: 10
