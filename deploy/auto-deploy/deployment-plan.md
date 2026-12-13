@@ -14,8 +14,8 @@
 
 ## Cloud Resource Recommendation
 
-- Region: `cn-east-3`
-- Availability zone: `cn-east-3a`
+- Region: `cn-north-4`
+- Availability zone: `cn-north-4a`
 - ECS: `1 instance` (`s6.large.2`)
 - Image: `^Ubuntu 22.04.*`
 - Reason: Default ECS application sizing.
@@ -86,7 +86,7 @@
 ```json
 {
   "provider": "huaweicloud",
-  "region": "cn-east-3",
+  "region": "cn-north-4",
   "app_name": "contractguard",
   "template": "ecs-web",
   "ecs": {
@@ -94,7 +94,7 @@
     "size": "from resource-spec.json",
     "flavor": "s6.large.2",
     "image": "^Ubuntu 22.04.*",
-    "availability_zone": "cn-east-3a",
+    "availability_zone": "cn-north-4a",
     "system_disk_type": "SSD",
     "system_disk_gb": 40,
     "bandwidth_mbps": 5,

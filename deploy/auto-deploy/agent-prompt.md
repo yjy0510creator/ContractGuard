@@ -6,7 +6,7 @@
 使用 auto-deploy Skill 部署 E:\HuaweiICT2026\ContractGuard 到华为云。
 
 约束：
-- 区域 cn-east-3
+- 区域 cn-north-4
 - 一台 ECS：s6.large.2（2C4G），Ubuntu 22.04，40GB SSD
 - EIP：5 Mbps，按流量
 - 应用端口：8080
@@ -19,7 +19,7 @@ python E:\HuaweiICT2026\auto-deploy-main-scripts\scripts\auto_deploy.py `
   --repo E:\HuaweiICT2026\ContractGuard `
   --workdir E:\HuaweiICT2026\.auto-deploy-contractguard `
   --app-name contractguard `
-  --region cn-east-3 `
+  --region cn-north-4 `
   --flavor-tier small `
   --bandwidth 5 `
   --disk-size 40 `

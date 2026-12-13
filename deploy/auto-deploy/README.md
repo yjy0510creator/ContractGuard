@@ -11,7 +11,8 @@
 - Terraform：1.17.3 已安装
 - `auto_deploy.py --plan-only`：成功
 - `terraform init + validate`：成功
-- 计划：`cn-east-3a`，`s6.large.2`（2C4G），40GB SSD，EIP 5Mbps
+- 计划：`cn-north-4a`，`s6.large.2`（2C4G），40GB SSD，EIP 5Mbps
+- 注意：`credentials.csv` 对应的 IAM 项目在 `cn-north-4`，不是控制台当前看的 `cn-east-3`
 - 端口：22 / 80 / 8080
 - 健康检查：`/api/health`
 - 计划文件：[deployment-plan.md](deployment-plan.md)
@@ -50,7 +51,7 @@ $py = "E:\HuaweiICT2026\ContractGuard\backend\.venv\Scripts\python.exe"
   --repo "E:\HuaweiICT2026\ContractGuard" `
   --workdir $wd `
   --app-name contractguard `
-  --region cn-east-3 `
+  --region cn-north-4 `
   --flavor-tier small `
   --bandwidth 5 `
   --disk-size 40 `
@@ -78,7 +79,7 @@ E:\HuaweiICT2026\.auto-deploy-contractguard\deployment-plan.md
 
 确认：
 
-- 区域 `cn-east-3`
+- 区域 `cn-north-4`
 - ECS `s6.large.2`
 - 40GB
 - EIP 5Mbps
@@ -94,7 +95,7 @@ E:\HuaweiICT2026\.auto-deploy-contractguard\deployment-plan.md
   --repo "E:\HuaweiICT2026\ContractGuard" `
   --workdir $wd `
   --app-name contractguard `
-  --region cn-east-3 `
+  --region cn-north-4 `
   --flavor-tier small `
   --bandwidth 5 `
   --disk-size 40 `
