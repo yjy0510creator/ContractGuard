@@ -297,6 +297,7 @@ LLM_MODEL=deepseek-v3
 | [deploy/ecs-all-in-one/](deploy/ecs-all-in-one/) | 只买一台 ECS，Docker Compose 跑全栈（历史方案） |
 | [deploy/cloud-rds-dcs/](deploy/cloud-rds-dcs/) | RDS PostgreSQL + DCS Redis 的 Terraform |
 | [docs/17-RDS-DCS部署记录.md](docs/17-RDS-DCS部署记录.md) | 本次 RDS/DCS 实际部署与验收记录 |
+| [docs/18-如何证明RDS-DCS.md](docs/18-如何证明RDS-DCS.md) | 容器、私网 IP、控制台、Terraform 四层证据 |
 | [deploy/auto-deploy/](deploy/auto-deploy/) | CodeArts auto-deploy Skill 的 plan / apply / 清理 |
 | [docs/15-云上录屏检查.md](docs/15-云上录屏检查.md) | 云上录屏检查与 90 秒路演脚本 |
 | [docs/16-90秒旁白稿.md](docs/16-90秒旁白稿.md) | 可直接照念的 90 秒 / 30 秒旁白 |

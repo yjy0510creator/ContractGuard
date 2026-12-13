@@ -20,6 +20,7 @@
 | [15-云上录屏检查](15-云上录屏检查.md) | 录屏时长、内容覆盖、问题与 90 秒路演脚本 | 参赛队 |
 | [16-90秒旁白稿](16-90秒旁白稿.md) | 可直接照念的 90 秒 / 30 秒旁白与录制建议 | 参赛队 |
 | [17-RDS-DCS部署记录](17-RDS-DCS部署记录.md) | 本次 RDS PostgreSQL + DCS Redis 实际部署与验收 | 参赛队 |
+| [18-如何证明RDS-DCS](18-如何证明RDS-DCS.md) | 容器、私网 IP、控制台、Terraform 四层证据 | 参赛队 |
 | [ECS 单机云上部署](../deploy/ecs-all-in-one/README.md) | 只买一台 ECS，Docker Compose 跑全栈（非 RDS/DCS） | 参赛队 |
 | [auto-deploy 实操单](../deploy/auto-deploy/README.md) | CodeArts auto-deploy Skill 的 plan / apply / 清理 | 参赛队 |
 
