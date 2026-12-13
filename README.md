@@ -89,6 +89,10 @@
 - **中英双语 UI**：`I18nProvider` + 字典 + 顶栏切换，覆盖 Landing、工作台、合同列表、合同审阅、上传、Rules、Playbook、Precedents、Evaluation；Report 少量文案仍在迁移。
 - **安全默认**：JWT 短时 + `typ/iss/jti` 校验、登录失败限流、上传限流、文件魔数校验、安全响应头、生产默认密钥拒绝启动、合同删除（含向量与原文件）。
 - **真实回标导入**：`POST /api/evaluation/import` 支持 JSON/CSV，写入 `evaluation/gold.local.json`；评估看板与 CLI 共用同一套指标、置信区间和失败归因。
+- **持久任务队列**：`analysis_jobs` 表 + 后台 worker，支持重启恢复、3 次重试/退避、失败队列，不再依赖进程内 BackgroundTasks。
+- **规则 DSL**：自定义规则支持 `all / any / not / regex / absent / threshold` 组合，已接入 Playbook 编译器并有单测。
+- **可观测性**：请求 ID、结构化访问日志、Prometheus `/api/metrics`。
+- **Alembic + CI**：`backend/migrations/` 初始迁移，GitHub Actions 跑迁移、pytest、评估和前端构建。
 - **规则评估集**：`backend/evaluation/` 提供 22 条人工标注样本，自动计算 precision / recall / F1 / grounding coverage；报告见 [docs/10-技术评估.md](docs/10-技术评估.md)。
 
 ### 设计语言
@@ -365,7 +369,7 @@ ContractGuard/
 ```bash
 cd backend
 .venv/Scripts/python -m pytest -q
-# 26 passed
+# 28 passed
 
 cd frontend
 npm run build
@@ -407,6 +411,7 @@ npm run build
 ---
 
 > **免责声明**：契约盾输出为基于合同文本的 AI 风险提示，不构成正式法律意见。重大交易请由执业律师结合交易背景复核。
+
 
 
 

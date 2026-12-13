@@ -6,7 +6,6 @@ from pathlib import Path
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -21,8 +20,8 @@ from sqlalchemy.orm import Session
 
 from ..auth import get_current_user
 from ..config import settings
-from ..database import SessionLocal, get_db
-from ..models import ChatMessage, Clause, ClauseVector, Contract, Finding, Playbook, User
+from ..database import get_db
+from ..models import AnalysisJob, ChatMessage, Clause, ClauseVector, Contract, Finding, Playbook, User
 from ..schemas import (
     ChatMessageOut,
     ChatRequest,
@@ -37,7 +36,8 @@ from ..schemas import (
 from ..services.analyzer import analyze_contract, build_report_markdown
 from ..services.cache import cache
 from ..services.diff import align_clauses
-from ..services.job_store import create_job, get_job, update_job
+from ..services.job_queue import enqueue
+from ..services.job_store import get_job
 from ..services.llm import get_llm
 from ..services.parser import ParseError, parse_document
 from ..services.security import rate_limit
@@ -201,56 +201,6 @@ async def _prepare_upload(
     return contract
 
 
-def _run_analysis_job(
-    contract_id: int, user_id: int, job_id: str, playbook_id: int | None = None
-) -> None:
-    update_job(
-        job_id,
-        status="running",
-        stage="segmenting",
-        progress=12,
-        message="开始审查",
-    )
-    try:
-        with SessionLocal() as db:
-            contract = db.get(Contract, contract_id)
-            if contract is None:
-                update_job(job_id, status="failed", error="合同不存在", progress=100)
-                return
-            playbook = _resolve_playbook(db, user_id, playbook_id)
-            analyze_contract(
-                db,
-                contract,
-                playbook,
-                progress=lambda **kwargs: update_job(job_id, **kwargs),
-            )
-            cache.delete(f"dashboard:{user_id}")
-            update_job(
-                job_id,
-                status="completed",
-                stage="completed",
-                progress=100,
-                message="审查完成",
-                risk_score=contract.risk_score,
-                finding_count=len(contract.findings),
-            )
-    except Exception as exc:  # noqa: BLE001
-        with SessionLocal() as db:
-            contract = db.get(Contract, contract_id)
-            if contract is not None:
-                contract.status = "failed"
-                contract.summary = f"分析失败：{exc}"
-                db.commit()
-        update_job(
-            job_id,
-            status="failed",
-            stage="failed",
-            progress=100,
-            error=str(exc),
-            message="审查失败",
-        )
-
-
 @router.post("", response_model=ContractDetail, status_code=201)
 async def create_contract(
     request: Request,
@@ -289,7 +239,6 @@ async def create_contract(
 @router.post("/async", status_code=202)
 async def create_contract_async(
     request: Request,
-    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     title: str = Form(default=""),
     counterparty: str = Form(default=""),
@@ -308,10 +257,7 @@ async def create_contract_async(
     contract = await _prepare_upload(
         file, title, counterparty, contract_type, current_user, db, status="queued"
     )
-    job_id = create_job(contract.id, current_user.id)
-    background_tasks.add_task(
-        _run_analysis_job, contract.id, current_user.id, job_id, playbook_id
-    )
+    job_id = enqueue(contract.id, current_user.id, playbook_id)
     cache.delete(f"dashboard:{current_user.id}")
     return {
         "contract_id": contract.id,
@@ -407,6 +353,7 @@ def delete_contract(
     for child in db.scalars(select(Contract).where(Contract.parent_id == contract.id)).all():
         child.parent_id = None
     db.execute(delete(ClauseVector).where(ClauseVector.contract_id == contract.id))
+    db.execute(delete(AnalysisJob).where(AnalysisJob.contract_id == contract.id))
     file_path = Path(contract.file_path or "")
     if contract.file_path and not contract.file_path.startswith("obs://"):
         try:

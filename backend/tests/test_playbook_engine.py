@@ -1,4 +1,5 @@
 from app.services.playbook_engine import apply_playbook, resolve_contract_type_config
+from app.services.rule_dsl import evaluate as evaluate_dsl
 from app.services.rules import scan_rules
 from app.services.segmenter import split_clauses
 
@@ -46,6 +47,18 @@ def test_custom_rule_pattern_is_executed() -> None:
     )
     assert "PLAYBOOK-01" in {hit.rule.id for hit in hits}
     assert any(item["rule_id"] == "PLAYBOOK-01" and item["action"] == "added" for item in adjustments)
+
+
+def test_rule_dsl_composes_conditions() -> None:
+    condition = {
+        "all": [
+            {"regex": "data"},
+            {"not": {"regex": "encrypted"}},
+            {"any": [{"regex": "export"}, {"regex": "overseas"}]},
+        ]
+    }
+    assert evaluate_dsl(condition, "Customer data may be exported overseas.") is True
+    assert evaluate_dsl(condition, "Customer data export is encrypted.") is False
 
 
 def test_contract_type_threshold_override() -> None:

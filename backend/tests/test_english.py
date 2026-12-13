@@ -1,3 +1,4 @@
+from evaluation.cuad_import import convert
 from app.services.language import detect_language
 from app.services.llm import MockLLM
 from app.services.rules import scan_rules
@@ -31,6 +32,30 @@ def test_english_rule_pack_detects_core_clauses() -> None:
     assert "R-001" in ids
     assert "R-005" in ids
     assert all(hit.rule.title.isascii() for hit in hits)
+
+
+def test_cuad_importer_maps_clause_categories() -> None:
+    data = {
+        "data": [
+            {
+                "title": "Example",
+                "paragraphs": [
+                    {
+                        "context": "The Supplier assumes unlimited liability for all losses under this agreement.",
+                        "qas": [
+                            {
+                                "question": "Highlight the parts related to Unlimited/All Liability.",
+                                "answers": [{"text": "unlimited liability", "answer_start": 12}],
+                            }
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
+    cases = convert(data)
+    assert cases[0]["language"] == "en"
+    assert "R-001" in cases[0]["expected"]
 
 
 def test_mock_llm_outputs_english_for_english_contract() -> None:

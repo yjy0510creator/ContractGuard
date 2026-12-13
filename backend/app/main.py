@@ -1,10 +1,12 @@
 import logging
+import time
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select, text
 
@@ -16,6 +18,8 @@ from .routers import auth, contracts, dashboard, evaluation, playbook, precedent
 from .schemas import HealthOut
 from .seed import seed_database
 from .services.cache import cache
+from .services.job_queue import start_worker
+from .services import metrics
 from .services.security import check_runtime_security, security_headers
 from .services.vector_store import index_contract
 
@@ -51,7 +55,13 @@ async def lifespan(_: FastAPI):
                     except Exception:  # noqa: BLE001
                         logger.exception("vector backfill failed for %s", contract.id)
     logger.info("ContractGuard started (seeded=%s, llm=%s)", seeded, settings.llm_provider)
-    yield
+    worker, stop_event = start_worker()
+    logger.info("analysis worker started (thread=%s)", worker.name)
+    try:
+        yield
+    finally:
+        stop_event.set()
+        worker.join(timeout=5)
 
 
 app = FastAPI(
@@ -60,6 +70,29 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan,
 )
+
+@app.middleware("http")
+async def observe_request(request, call_next):
+    request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        metrics.record(request.method, request.url.path, 500, time.perf_counter() - started)
+        raise
+    elapsed = time.perf_counter() - started
+    metrics.record(request.method, request.url.path, response.status_code, elapsed)
+    response.headers["X-Request-ID"] = request_id
+    logger.info(
+        "request_id=%s method=%s path=%s status=%s ms=%.1f",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed * 1000,
+    )
+    return response
+
 
 @app.middleware("http")
 async def add_security_headers(request, call_next):
@@ -88,6 +121,11 @@ app.include_router(rules.router, prefix=api)
 app.include_router(playbook.router, prefix=api)
 app.include_router(precedents.router, prefix=api)
 app.include_router(evaluation.router, prefix=api)
+
+
+@app.get(f"{api}/metrics", response_class=PlainTextResponse)
+def prometheus_metrics() -> str:
+    return metrics.render()
 
 
 @app.get(f"{api}/health", response_model=HealthOut)

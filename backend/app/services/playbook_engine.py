@@ -2,6 +2,7 @@ import re
 from dataclasses import replace
 from typing import Any
 
+from .rule_dsl import evaluate as evaluate_dsl
 from .rules import Rule, RuleHit
 from .segmenter import ClauseData
 
@@ -44,12 +45,14 @@ def _remove(hits: list[RuleHit], rule_id: str, reason: str, adjustments: list[di
 
 def _custom_rule(item: dict[str, Any], index: int) -> Rule | None:
     pattern = (item.get("pattern") or "").strip()
-    if not pattern:
+    condition = item.get("condition")
+    if not pattern and not condition:
         return None
-    try:
-        re.compile(pattern)
-    except re.error:
-        return None
+    if pattern:
+        try:
+            re.compile(pattern)
+        except re.error:
+            return None
     severity = item.get("severity", "medium")
     if severity not in {"critical", "high", "medium", "low"}:
         severity = "medium"
@@ -59,7 +62,7 @@ def _custom_rule(item: dict[str, Any], index: int) -> Rule | None:
         category="企业自定义",
         severity=severity,
         description=item.get("description") or "企业自定义审查规则命中。",
-        patterns=[pattern],
+        patterns=[pattern] if pattern else [],
         absence_patterns=[],
         suggestion=f"按企业审查标准复核该条款：{item.get('description', '')}",
         negotiation="该条款触发企业自定义规则，建议先确认业务必要性，再与对方协商替代方案。",
@@ -202,11 +205,22 @@ def apply_playbook(
                 }
             )
             continue
-        regex = re.compile(rule.patterns[0])
+        condition = item.get("condition")
+        regex = re.compile(rule.patterns[0]) if rule.patterns else None
         for clause in clauses:
-            match = regex.search(clause.raw)
-            if match:
-                evidence = clause.raw[max(0, match.start() - 30) : match.end() + 40].replace("\n", " ")
+            match = regex.search(clause.raw) if regex else None
+            matched = (
+                evaluate_dsl(condition, clause.raw)
+                if condition
+                else match is not None
+            )
+            if matched:
+                if match:
+                    evidence = clause.raw[
+                        max(0, match.start() - 30) : match.end() + 40
+                    ].replace("\n", " ")
+                else:
+                    evidence = clause.raw[:200].replace("\n", " ")
                 result.append(
                     RuleHit(rule=rule, clause=clause, evidence=evidence.strip(), confidence=0.9)
                 )

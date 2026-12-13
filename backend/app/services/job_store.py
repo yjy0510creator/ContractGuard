@@ -2,6 +2,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+from ..database import SessionLocal
+from ..models import AnalysisJob
 from .cache import cache
 
 JOB_TTL = 3600
@@ -40,4 +42,24 @@ def update_job(job_id: str, **fields: Any) -> dict[str, Any] | None:
 
 
 def get_job(job_id: str) -> dict[str, Any] | None:
-    return cache.get_json(_key(job_id))
+    state = cache.get_json(_key(job_id))
+    if state is not None:
+        return state
+    # 进程重启后内存缓存丢失，从持久化任务表恢复。
+    with SessionLocal() as db:
+        row = db.get(AnalysisJob, job_id)
+        if row is None:
+            return None
+        return {
+            "job_id": row.id,
+            "contract_id": row.contract_id,
+            "user_id": row.user_id,
+            "status": row.status,
+            "stage": row.stage,
+            "progress": row.progress,
+            "message": row.message,
+            "error": row.error,
+            "created_at": row.created_at.isoformat() if row.created_at else "",
+            "updated_at": row.updated_at.isoformat() if row.updated_at else "",
+            "attempts": row.attempts,
+        }
