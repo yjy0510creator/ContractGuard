@@ -290,7 +290,9 @@ LLM_MODEL=deepseek-v3
 | [deploy/k8s/contractguard.yaml](deploy/k8s/contractguard.yaml) | CCE Deployment / Service / Ingress / HPA |
 | [deploy/codearts/pipeline.yaml](deploy/codearts/pipeline.yaml) | CodeArts Pipeline 示例 |
 | [codearts/agent.md](codearts/agent.md) | CodeArts 智能体系统提示词 |
-| [codearts/skills/](codearts/skills/) | 开发、RDS/Redis 开通、CCE 部署三个 Skills |
+| [codearts/skills/](codearts/skills/) | 开发、RDS/Redis 开通、CCE / ECS 部署 Skills |
+| [codearts/tasks.md](codearts/tasks.md) | 8 个可执行 Agent 任务（体检/评估/安全/部署审查） |
+| [docs/13-CodeArts使用记录.md](docs/13-CodeArts使用记录.md) | 使用记录、截图、录屏脚本、答辩口径 |
 | [docs/08-CodeArts使用说明.md](docs/08-CodeArts使用说明.md) | 如何在 CodeArts 中复现开发与部署流程 |
 | [docs/09-参赛提交清单.md](docs/09-参赛提交清单.md) | 提交前逐项检查：仓库、云资源、CodeArts、视频、答辩 |
 | [契约盾-华为ICT大赛-路演.pptx](契约盾-华为ICT大赛-路演.pptx) | 14 页总决赛路演 PPT（含演讲备注） |

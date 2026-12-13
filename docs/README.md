@@ -14,6 +14,7 @@
 | [10-技术评估](10-技术评估.md) | 规则评估集、precision / recall / F1、grounding 指标 | 技术 / 评委 |
 | [11-进阶实验手册](11-进阶实验手册.md) | pgvector、CUAD、规则 DSL、Redis + ARQ 的动手步骤 | 技术 / 答辩 |
 | [12-华为云部署操作单](12-华为云部署操作单.md) | RDS / DCS / OBS / SWR / CCE / MaaS / CodeArts 操作清单 | 参赛队 |
+| [13-CodeArts使用记录](13-CodeArts使用记录.md) | Agent 任务、截图、录屏脚本、答辩口径 | 参赛队 |
 
 ## 建议阅读顺序
 

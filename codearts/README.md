@@ -7,7 +7,10 @@
 | `agent.md` | 粘贴到 CodeArts 项目指令 / Agent Instructions 的系统提示词 |
 | `skills/contractguard-dev/SKILL.md` | 需求拆解、代码生成、测试、修 bug |
 | `skills/rds-redis-provision/SKILL.md` | 开通 RDS PostgreSQL 与 Redis（DCS），输出连接串与验证步骤 |
-| `skills/deploy-to-cce/SKILL.md` | 构建镜像、推送 SWR、部署 CCE、探针与回滚 |
+| `skills/deploy-to-cce/SKILL.md` | 构建镜像、推送 SWR、部署 CCE、探针与回滚（可选） |
+| `skills/deploy-to-ecs/SKILL.md` | 一台 ECS + Docker Compose，连接 RDS/DCS（无 CCE 时用） |
+| `tasks.md` | 8 个可执行 Agent 任务与证据要求 |
+| `../docs/13-CodeArts使用记录.md` | 使用记录、截图命名、录屏脚本、答辩口径 |
 
 ## 快速使用
 
