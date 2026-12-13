@@ -19,6 +19,22 @@
 
 没有创建任何云资源，没有产生费用。
 
+## 2026-12-13 创建尝试
+
+已执行一次 apply，在 ECS 创建阶段失败：
+
+```text
+Submit order failed, Insufficient account balance. Top up your account.
+```
+
+失败前已创建 VPC / 子网 / 安全组 / EIP / keypair；随后执行 `destroy.py` 清理：
+
+```text
+Resources: 0 added, 0 changed, 9 destroyed
+```
+
+Terraform state 已为空，没有 ECS 在运行。充值后需要重新执行 apply。
+
 ## 前置
 
 ```text
