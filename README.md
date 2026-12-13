@@ -297,6 +297,7 @@ LLM_MODEL=deepseek-v3
 | [deploy/ecs-all-in-one/](deploy/ecs-all-in-one/) | 只买一台 ECS，Docker Compose 跑全栈（非 RDS/DCS） |
 | [deploy/auto-deploy/](deploy/auto-deploy/) | CodeArts auto-deploy Skill 的 plan / apply / 清理 |
 | [docs/15-云上录屏检查.md](docs/15-云上录屏检查.md) | 云上录屏检查与 90 秒路演脚本 |
+| [docs/16-90秒旁白稿.md](docs/16-90秒旁白稿.md) | 可直接照念的 90 秒 / 30 秒旁白 |
 | [docs/08-CodeArts使用说明.md](docs/08-CodeArts使用说明.md) | 如何在 CodeArts 中复现开发与部署流程 |
 | [docs/09-参赛提交清单.md](docs/09-参赛提交清单.md) | 提交前逐项检查：仓库、云资源、CodeArts、视频、答辩 |
 | [契约盾-华为ICT大赛-路演.pptx](契约盾-华为ICT大赛-路演.pptx) | 14 页总决赛路演 PPT（含演讲备注） |
