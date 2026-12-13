@@ -12,6 +12,7 @@
 | [08-CodeArts使用说明](08-CodeArts使用说明.md) | Agent、Skills、提示词、RDS/Redis、CCE、证据清单 | 参赛队 |
 | [09-参赛提交清单](09-参赛提交清单.md) | 仓库、材料、华为云、CodeArts、视频、答辩检查清单 | 参赛队 |
 | [10-技术评估](10-技术评估.md) | 规则评估集、precision / recall / F1、grounding 指标 | 技术 / 评委 |
+| [11-进阶实验手册](11-进阶实验手册.md) | pgvector、CUAD、规则 DSL、Redis + ARQ 的动手步骤 | 技术 / 答辩 |
 
 ## 建议阅读顺序
 
