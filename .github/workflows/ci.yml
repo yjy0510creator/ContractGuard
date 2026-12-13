@@ -11,6 +11,7 @@ jobs:
       APP_ENV: test
       SECRET_KEY: ci-test-secret-key-at-least-32-characters
       DATABASE_URL: sqlite:///./data/ci.db
+      PYTHONPATH: ${{ github.workspace }}/backend
     defaults:
       run:
         working-directory: backend
