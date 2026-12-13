@@ -557,15 +557,15 @@ page(s, 8)
 # ----------------------------------------------------------------------------
 s = prs.slides.add_slide(BLANK)
 bg(s, INK)
-section(s, "08 / 华为云", dark=True)
-tb(s, 0.7, 1.0, 7.0, 1.1, "长在华为云上的\nAI 合同基础设施。", 28, PAPER, SERIF, bold=True, line_spacing=1.25)
-tb(s, 0.7, 2.48, 5.6, 0.7, "从模型到数据、存储、部署、开发流程，\n每个产品都有明确职责，而不是“凑云服务”。", 10.0, RGBColor(0xB9, 0xC1, 0xC8), SANS, line_spacing=1.5)
+section(s, "08 / 华为云（可选生产架构）", dark=True)
+tb(s, 0.7, 1.0, 7.0, 1.1, "如果要上生产，\n可以这样落在华为云。", 28, PAPER, SERIF, bold=True, line_spacing=1.25)
+tb(s, 0.7, 2.48, 5.6, 0.7, "本次提交以 CodeArts + 本地可复现为主；\nRDS / DCS / OBS / CCE 是可选生产映射，不在本次演示中冒充已部署。", 10.0, RGBColor(0xB9, 0xC1, 0xC8), SANS, line_spacing=1.5)
 # layers
 layers = [
-    ("接入层", "React SPA · Nginx · ELB Ingress / HTTPS", "CCE / ELB"),
-    ("应用层", "FastAPI · 规则引擎 · 审查编排 · 报告", "CCE"),
-    ("智能层", "MaaS · 结构化输出 · 失败回退", "MaaS"),
-    ("数据层", "RDS PostgreSQL · Redis · OBS", "RDS / DCS / OBS"),
+    ("接入层", "React SPA · Nginx · ELB Ingress / HTTPS", "可选"),
+    ("应用层", "FastAPI · 规则引擎 · 审查编排 · 报告", "可选"),
+    ("智能层", "MaaS · 结构化输出 · 失败回退", "可选"),
+    ("数据层", "RDS PostgreSQL · Redis · OBS", "可选"),
 ]
 y = 3.35
 for name, desc, tag in layers:
@@ -576,12 +576,12 @@ for name, desc, tag in layers:
     y += 0.78
 # right product chips
 products = [
-    ("MaaS", "合同语义复核 / 解释 / 话术"),
-    ("RDS PostgreSQL", "用户 / 合同 / 风险 / 审计"),
-    ("Redis DCS", "仪表盘缓存 / 问答限流"),
-    ("OBS", "合同原文件 · 私有桶"),
-    ("CCE + SWR", "容器部署 / 滚动发布 / HPA"),
-    ("CodeArts", "Agent + Skills + Pipeline"),
+    ("MaaS", "合同语义复核 / 解释 / 话术（可选）"),
+    ("RDS PostgreSQL", "用户 / 合同 / 风险 / 审计（可选）"),
+    ("Redis DCS", "缓存 / 限流（可选）"),
+    ("OBS", "合同原文件（可选）"),
+    ("CCE + SWR", "容器部署（可选）"),
+    ("CodeArts", "本次已用：Agent + 测试"),
 ]
 x, y = 6.95, 3.2
 for i, (name, desc) in enumerate(products):
@@ -594,7 +594,7 @@ for i, (name, desc) in enumerate(products):
     tb(s, bx + 0.15, by + 0.36, 2.45, 0.22, desc, 7, RGBColor(0xA9, 0xB3, 0xBD), SANS)
 # bottom
 rect(s, 0.7, 6.55, 11.95, 0.38, fill=RGBColor(0x16, 0x28, 0x3A), line=None, radius=0.04)
-tb(s, 0.95, 6.64, 11.4, 0.2, "本地演示：SQLite + 内存缓存 + Mock   →   云上生产：RDS + Redis + MaaS + OBS + CCE，同一套代码，环境变量切换", 7.4, RGBColor(0xC8, 0xCE, 0xD4), SANS)
+tb(s, 0.95, 6.64, 11.4, 0.2, "本次提交：CodeArts Agent + 本地可复现 Demo（PostgreSQL/pgvector + Redis 便携版 + Mock）；云资源为可选生产架构", 7.4, RGBColor(0xC8, 0xCE, 0xD4), SANS)
 page(s, 9, dark=True)
 
 # ----------------------------------------------------------------------------
@@ -603,13 +603,13 @@ page(s, 9, dark=True)
 s = prs.slides.add_slide(BLANK)
 bg(s, PAPER)
 section(s, "09 / CODEARTS")
-tb(s, 0.7, 1.02, 8.2, 1.1, "不止“用了 AI 写代码”，\n而是把开发流程沉淀成可复用的 Skills。", 24, INK, SERIF, bold=True, line_spacing=1.28)
+tb(s, 0.7, 1.02, 8.2, 1.1, "不止“用了 AI 写代码”，\n而是把验证过程变成可复核的证据。", 24, INK, SERIF, bold=True, line_spacing=1.28)
 # workflow
 steps = [
     ("Agent 指令", "项目上下文 / 约束 / 完成定义", "01"),
-    ("3 个 Skills", "开发 · 开通 RDS/Redis · 部署 CCE", "02"),
-    ("Build / Test", "pytest + tsc + vite build", "03"),
-    ("CCE 上线", "SWR → kubectl → /api/health", "04"),
+    ("项目测试", "pytest：28 passed", "02"),
+    ("构建验证", "tsc + vite build 通过", "03"),
+    ("证据留存", "截图 / 录屏 / 日志", "04"),
 ]
 x = 0.7
 for i, (title, desc, num) in enumerate(steps):
@@ -622,9 +622,9 @@ for i, (title, desc, num) in enumerate(steps):
     x += 3.05
 # skills cards
 skills = [
-    ("contractguard-dev", "需求拆解 / 代码生成 / 测试 / 修 bug", "开发"),
-    ("contractguard-rds-redis", "安全组 / RDS / DCS / 连接串 / 验证", "开通"),
-    ("contractguard-deploy-cce", "镜像 / SWR / kubectl / 探针 / 回滚", "部署"),
+    ("AGENTS.md", "项目规则 / 测试命令 / 完成定义", "本次"),
+    ("codearts-evidence.ps1", "一键跑 pytest + 前端构建 + 留日志", "本次"),
+    ("cloud / k8s / ARQ", "可选生产部署资产，不作为已部署事实", "可选"),
 ]
 x = 0.7
 for name, desc, tag in skills:
@@ -635,12 +635,12 @@ for name, desc, tag in skills:
     x += 4.05
 # evidence
 tb(s, 0.7, 5.55, 5.8, 0.24, "提交前留下的证据", 10, INK, SANS, bold=True)
-evidence = ["Agent 配置", "Skill 调用", "Pipeline 成功", "CCE Pods", "/api/health", "云上录屏"]
+evidence = ["CodeArts IDE", "Agent 对话", "28 passed", "构建通过", "截图 / 录屏"]
 x = 0.7
 for item in evidence:
     pill(s, x, 5.88, 1.45, 0.3, item, fill=WHITE, color=SLATE, size=7.5)
     x += 1.55
-tb(s, 0.7, 6.45, 11.9, 0.4, "诚实说明：仓库提供 Agent 指令与 Skills；提交前需在参赛队自己的 CodeArts 环境完整跑通，并保留截图 / 录屏。", 7.6, SLATE, SANS)
+tb(s, 0.7, 6.45, 11.9, 0.4, "诚实说明：本次已在 CodeArts Agent 中跑通 28 passed 与前端构建；RDS / DCS / CCE / OBS 为可选生产架构，未在本账号部署。", 7.6, SLATE, SANS)
 page(s, 10)
 
 # ----------------------------------------------------------------------------
