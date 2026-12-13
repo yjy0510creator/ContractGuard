@@ -51,7 +51,16 @@ backend + frontend + PostgreSQL(pgvector) + Redis
 
 没有使用 RDS / DCS。
 
-### 演示后清理
+### 演示后清理（已执行）
+
+2026-12-13 已执行销毁：
+
+```text
+Resources: 0 added, 0 changed, 11 destroyed
+Terraform state: empty
+```
+
+公网地址已不可访问。截图和构建/健康检查记录保留。
 
 录屏/截图完成后执行：
 

@@ -282,7 +282,7 @@ LLM_MODEL=deepseek-v3
 
 ## 华为云部署与 CodeArts
 
-> **当前事实**：已完成 ECS 单机云上部署（`cn-north-4`，Docker Compose 内含 PostgreSQL/pgvector + Redis），并跑通 28 passed 与前端构建；**没有使用 RDS / DCS / CCE / OBS**，材料里不要写成这些服务。
+> **当前事实**：已完成 ECS 单机云上部署并录制证据（`cn-north-4`，Docker Compose 内含 PostgreSQL/pgvector + Redis），演示后已销毁，Terraform state 为空；**没有使用 RDS / DCS / CCE / OBS**，材料里不要写成这些服务。
 
 | 文档 / 资产 | 内容 |
 | --- | --- |
