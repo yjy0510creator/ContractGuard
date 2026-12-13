@@ -16,6 +16,7 @@
 | [12-华为云部署操作单](12-华为云部署操作单.md) | RDS / DCS / OBS / SWR / CCE / MaaS / CodeArts 操作清单 | 参赛队 |
 | [13-CodeArts使用记录](13-CodeArts使用记录.md) | Agent 任务、截图、录屏脚本、答辩口径 | 参赛队 |
 | [ECS 最小部署](../deploy/ecs/README.md) | RDS + DCS + 一台 ECS，不依赖 CCE/OBS | 参赛队 |
+| [14-自费最小资源采购单](14-自费最小资源采购单.md) | 自己付费时买什么、怎么省、怎么清理 | 参赛队 |
 
 ## 建议阅读顺序
 
