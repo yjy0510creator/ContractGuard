@@ -293,6 +293,7 @@ LLM_MODEL=deepseek-v3
 | [codearts/skills/](codearts/skills/) | 开发、RDS/Redis 开通、CCE / ECS 部署 Skills |
 | [codearts/tasks.md](codearts/tasks.md) | 8 个可执行 Agent 任务（体检/评估/安全/部署审查） |
 | [docs/13-CodeArts使用记录.md](docs/13-CodeArts使用记录.md) | 使用记录、截图、录屏脚本、答辩口径 |
+| [deploy/ecs/](deploy/ecs/) | 不用 CCE/OBS 的最小云上部署：ECS + RDS + DCS |
 | [docs/08-CodeArts使用说明.md](docs/08-CodeArts使用说明.md) | 如何在 CodeArts 中复现开发与部署流程 |
 | [docs/09-参赛提交清单.md](docs/09-参赛提交清单.md) | 提交前逐项检查：仓库、云资源、CodeArts、视频、答辩 |
 | [契约盾-华为ICT大赛-路演.pptx](契约盾-华为ICT大赛-路演.pptx) | 14 页总决赛路演 PPT（含演讲备注） |

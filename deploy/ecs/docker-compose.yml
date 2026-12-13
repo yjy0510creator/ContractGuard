@@ -1,0 +1,31 @@
+# 华为云 ECS 最小部署：只跑 backend + frontend，数据库/缓存使用云 RDS/DCS。
+# 用法：
+#   cp .env.example .env
+#   编辑 .env
+#   docker compose -f deploy/ecs/docker-compose.yml up -d --build
+services:
+  backend:
+    build:
+      context: ../../backend
+    env_file:
+      - .env
+    volumes:
+      - uploads:/app/data/uploads
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build:
+      context: ../../frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  uploads:
