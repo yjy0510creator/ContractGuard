@@ -43,6 +43,7 @@ def check_runtime_security() -> list[str]:
     insecure = (
         secret == "contractguard-dev-secret-change-in-production"
         or secret.startswith("please-change")
+        or "CHANGE_ME" in secret
         or len(secret) < 32
     )
     if insecure:

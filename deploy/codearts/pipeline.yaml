@@ -54,6 +54,9 @@ stages:
           - uses: shell
             with:
               script: |
+                kubectl delete job contractguard-migrate -n contractguard --ignore-not-found
                 kubectl apply -f deploy/k8s/contractguard.yaml
+                kubectl -n contractguard wait --for=condition=complete job/contractguard-migrate --timeout=180s
                 kubectl -n contractguard rollout status deploy/backend --timeout=180s
+                kubectl -n contractguard rollout status deploy/worker --timeout=180s
                 kubectl -n contractguard rollout status deploy/frontend --timeout=180s

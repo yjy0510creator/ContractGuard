@@ -18,6 +18,8 @@ stringData:
   ACCESS_TOKEN_EXPIRE_MINUTES: "720"
   MAX_UPLOAD_MB: "20"
   LLM_API_KEY: "CHANGE_ME_MAAS_API_KEY"
+  OBS_AK: "CHANGE_ME_OBS_AK"
+  OBS_SK: "CHANGE_ME_OBS_SK"
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -33,6 +35,38 @@ data:
   STORAGE_BACKEND: "obs"
   OBS_ENDPOINT: "https://obs.cn-north-4.myhuaweicloud.com"
   OBS_BUCKET: "contractguard-prod"
+  QUEUE_BACKEND: "arq"
+  EMBEDDING_PROVIDER: "mock"
+  EMBEDDING_DIM: "256"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: contractguard-migrate
+  namespace: contractguard
+spec:
+  backoffLimit: 5
+  template:
+    spec:
+      restartPolicy: OnFailure
+      imagePullSecrets:
+        - name: swr-secret
+      containers:
+        - name: migrate
+          image: swr.cn-north-4.myhuaweicloud.com/YOUR_ORG/contractguard-backend:1.0.0
+          command: ["alembic", "upgrade", "head"]
+          envFrom:
+            - configMapRef:
+                name: contractguard-config
+            - secretRef:
+                name: contractguard-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 512Mi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -95,6 +129,45 @@ spec:
       volumes:
         - name: uploads
           emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: contractguard
+  labels:
+    app: contractguard
+    component: worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: contractguard
+      component: worker
+  template:
+    metadata:
+      labels:
+        app: contractguard
+        component: worker
+    spec:
+      imagePullSecrets:
+        - name: swr-secret
+      containers:
+        - name: worker
+          image: swr.cn-north-4.myhuaweicloud.com/YOUR_ORG/contractguard-backend:1.0.0
+          command: ["python", "-m", "arq", "app.worker.WorkerSettings"]
+          envFrom:
+            - configMapRef:
+                name: contractguard-config
+            - secretRef:
+                name: contractguard-secrets
+          resources:
+            requests:
+              cpu: 300m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
 ---
 apiVersion: v1
 kind: Service
