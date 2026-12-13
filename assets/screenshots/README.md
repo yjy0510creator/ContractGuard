@@ -24,6 +24,7 @@
 | 18-rules-en.png | 英文界面 / Risk rules |
 | 19-playbook-en.png | 英文界面 / Review playbook |
 | 20-landing-en.png | 英文界面 / Landing |
+| 21-codearts-agent.png | CodeArts Agent 运行测试与构建 |
 
 生成命令：
 

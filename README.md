@@ -94,6 +94,7 @@
 - **可观测性**：请求 ID、结构化访问日志、Prometheus `/api/metrics`。
 - **Alembic + CI**：`backend/migrations/` 初始迁移，GitHub Actions 跑迁移、pytest、评估和前端构建。
 - **本机可运行依赖**：E 盘已安装便携版 PostgreSQL 18 + pgvector 1.0 + Redis 5；`scripts/start-local-services.ps1` 一键启动，后端 `.env` 已切到 `postgresql+psycopg` + `redis`。
+- **CodeArts 证据**：`scripts/codearts-evidence.ps1` 在 CodeArts IDE 终端跑通 28 passed + 前端构建，截图见 `assets/screenshots/21-codearts-agent.png`。
 - **ARQ 已验证**：`QUEUE_BACKEND=arq` + `python -m arq app.worker.WorkerSettings` 可跑 Redis 队列；默认仍用 `QUEUE_BACKEND=db` 的单实例队列。
 - **规则评估集**：`backend/evaluation/` 提供 22 条人工标注样本，自动计算 precision / recall / F1 / grounding coverage；报告见 [docs/10-技术评估.md](docs/10-技术评估.md)。
 
@@ -359,7 +360,7 @@ ContractGuard/
 ├── codearts/                       # Agent 指令 + 3 个 Skills
 ├── deploy/                         # K8s、CodeArts Pipeline
 ├── docs/                           # 产品 / 架构 / 部署 / 演示 / 商业 / 答辩
-├── assets/screenshots/             # 20 张产品截图（含中英双语界面、英文合同、先例库、评估看板、移动端）
+├── assets/screenshots/             # 21 张截图（含 CodeArts Agent、双语界面、英文合同、先例库、评估看板、移动端）
 ├── docker-compose.yml
 └── README.md
 ```

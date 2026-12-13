@@ -46,5 +46,6 @@
 18. `18-rules-en.png` 英文界面 / Risk rules
 19. `19-playbook-en.png` 英文界面 / Review playbook
 20. `20-landing-en.png` 英文界面 / Landing
+21. `21-codearts-agent.png` CodeArts Agent 运行测试与构建
 
 `12-mobile-landing.png` 为移动端首页。
