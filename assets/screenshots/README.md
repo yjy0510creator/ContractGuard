@@ -1,4 +1,4 @@
-# 产品截图
+﻿# 产品截图
 
 由 `frontend/scripts/screenshot.mjs` 使用 Playwright + 本机 Chrome 生成。
 
@@ -31,7 +31,6 @@
 | 29-rds-dcs-evidence.png | RDS/DCS/ECS 的 OpenAPI 核验页（非控制台 UI） |
 | rds-dcs/29-rds-console.png | RDS 控制台实例列表 |
 | rds-dcs/30-dcs-console.png | DCS 控制台实例详情 / 连接信息 |
-| rds-dcs/31-ecs-console.png | ECS 控制台实例列表 |
 
 生成命令：
 
@@ -39,3 +38,4 @@
 cd frontend
 node scripts/screenshot.mjs
 ```
+

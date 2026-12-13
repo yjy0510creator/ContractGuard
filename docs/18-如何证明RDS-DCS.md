@@ -108,7 +108,9 @@ RDS_CONTRACTS  = 5            ← 数据在 RDS 里
 截：
 
 - 实例 `contractguard`
+- 当前实例 ID `ed1152ff-19b0-470a-a81d-9485e85c7092`
 - 公网 IP `1.92.157.177`
+- 私网 IP `10.254.1.137`
 - 与 RDS/DCS 同一 VPC
 
 ## 证据四：公网健康检查
@@ -147,7 +149,7 @@ assets/screenshots/29-rds-dcs-evidence.png
 ```text
 assets/screenshots/rds-dcs/29-rds-console.png
 assets/screenshots/rds-dcs/30-dcs-console.png
-assets/screenshots/rds-dcs/31-ecs-console.png
+assets/screenshots/29-rds-dcs-evidence.png
 ```
 
 ## 证据五：Terraform 输出
