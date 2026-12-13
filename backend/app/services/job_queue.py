@@ -12,8 +12,8 @@ from .job_store import create_job, update_job
 logger = logging.getLogger("contractguard.jobs")
 
 
-def enqueue(
-    contract_id: int, user_id: int, playbook_id: int | None = None
+def _create_record(
+    contract_id: int, user_id: int, playbook_id: int | None
 ) -> str:
     job_id = create_job(contract_id, user_id)
     with SessionLocal() as db:
@@ -30,6 +30,34 @@ def enqueue(
             )
         )
         db.commit()
+    return job_id
+
+
+def enqueue(
+    contract_id: int, user_id: int, playbook_id: int | None = None
+) -> str:
+    return _create_record(contract_id, user_id, playbook_id)
+
+
+async def enqueue_arq(
+    contract_id: int, user_id: int, playbook_id: int | None = None
+) -> str:
+    from arq import create_pool
+    from arq.connections import RedisSettings
+
+    from ..config import settings
+
+    job_id = _create_record(contract_id, user_id, playbook_id)
+    pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+    await pool.enqueue_job(
+        "analyze_job",
+        job_id,
+        contract_id,
+        user_id,
+        playbook_id,
+        _job_id=job_id,
+    )
+    await pool.aclose()
     return job_id
 
 

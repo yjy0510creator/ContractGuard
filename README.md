@@ -94,6 +94,7 @@
 - **可观测性**：请求 ID、结构化访问日志、Prometheus `/api/metrics`。
 - **Alembic + CI**：`backend/migrations/` 初始迁移，GitHub Actions 跑迁移、pytest、评估和前端构建。
 - **本机可运行依赖**：E 盘已安装便携版 PostgreSQL 18 + pgvector 1.0 + Redis 5；`scripts/start-local-services.ps1` 一键启动，后端 `.env` 已切到 `postgresql+psycopg` + `redis`。
+- **ARQ 已验证**：`QUEUE_BACKEND=arq` + `python -m arq app.worker.WorkerSettings` 可跑 Redis 队列；默认仍用 `QUEUE_BACKEND=db` 的单实例队列。
 - **规则评估集**：`backend/evaluation/` 提供 22 条人工标注样本，自动计算 precision / recall / F1 / grounding coverage；报告见 [docs/10-技术评估.md](docs/10-技术评估.md)。
 
 ### 设计语言

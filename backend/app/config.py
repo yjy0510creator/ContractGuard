@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite:///{(BASE_DIR / 'data' / 'contractguard.db').as_posix()}"
     redis_url: str = ""
+    queue_backend: str = "db"  # db | arq
     upload_dir: str = str(BASE_DIR / "data" / "uploads")
 
     # local | obs

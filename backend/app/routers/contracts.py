@@ -36,7 +36,7 @@ from ..schemas import (
 from ..services.analyzer import analyze_contract, build_report_markdown
 from ..services.cache import cache
 from ..services.diff import align_clauses
-from ..services.job_queue import enqueue
+from ..services.job_queue import enqueue, enqueue_arq
 from ..services.job_store import get_job
 from ..services.llm import get_llm
 from ..services.parser import ParseError, parse_document
@@ -257,7 +257,10 @@ async def create_contract_async(
     contract = await _prepare_upload(
         file, title, counterparty, contract_type, current_user, db, status="queued"
     )
-    job_id = enqueue(contract.id, current_user.id, playbook_id)
+    if settings.queue_backend.lower() == "arq":
+        job_id = await enqueue_arq(contract.id, current_user.id, playbook_id)
+    else:
+        job_id = enqueue(contract.id, current_user.id, playbook_id)
     cache.delete(f"dashboard:{current_user.id}")
     return {
         "contract_id": contract.id,

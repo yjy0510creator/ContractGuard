@@ -55,13 +55,19 @@ async def lifespan(_: FastAPI):
                     except Exception:  # noqa: BLE001
                         logger.exception("vector backfill failed for %s", contract.id)
     logger.info("ContractGuard started (seeded=%s, llm=%s)", seeded, settings.llm_provider)
-    worker, stop_event = start_worker()
-    logger.info("analysis worker started (thread=%s)", worker.name)
+    worker = None
+    stop_event = None
+    if settings.queue_backend.lower() != "arq":
+        worker, stop_event = start_worker()
+        logger.info("analysis worker started (thread=%s)", worker.name)
+    else:
+        logger.info("ARQ queue enabled; run `arq app.worker.WorkerSettings`")
     try:
         yield
     finally:
-        stop_event.set()
-        worker.join(timeout=5)
+        if stop_event is not None and worker is not None:
+            stop_event.set()
+            worker.join(timeout=5)
 
 
 app = FastAPI(
