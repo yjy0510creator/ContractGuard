@@ -119,7 +119,7 @@ def evaluate_cases(cases: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         text = case["text"]
         language = case.get("language", "zh")
         # 单条条款缺少完整合同上下文；非缺失型样本附加标准责任上限，避免 R-002 误触发。
-        if case["id"] not in {"G-015", "G-016"}:
+        if case["id"].startswith("G-") and case["id"] not in {"G-015", "G-016"}:
             if language == "en":
                 text = (
                     f"{text}\nAggregate liability shall not exceed 100% of fees paid "

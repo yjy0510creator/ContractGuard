@@ -145,8 +145,9 @@ def search_similar(
     exclude = exclude_contract_id or -1
 
     if dialect == "postgresql":
+        risk_clause = "AND ct.risk_level = :risk" if risk_level else ""
         sql = text(
-            """
+            f"""
             SELECT cv.clause_id, cv.contract_id, ct.title AS contract_title,
                    c.index AS clause_index, c.heading, c.text,
                    ct.risk_score, ct.risk_level,
@@ -155,21 +156,20 @@ def search_similar(
             JOIN clauses c ON c.id = cv.clause_id
             JOIN contracts ct ON ct.id = cv.contract_id
             WHERE cv.user_id = :user_id AND cv.contract_id != :exclude
-              AND (:risk IS NULL OR ct.risk_level = :risk)
+              {risk_clause}
             ORDER BY cv.embedding <=> CAST(:vec AS vector)
             LIMIT :limit
             """
         )
-        rows = db.execute(
-            sql,
-            {
-                "vec": "[" + ",".join(f"{value:.8f}" for value in vector) + "]",
-                "user_id": user_id,
-                "exclude": exclude,
-                "limit": max(limit * 4, limit),
-                "risk": risk_level,
-            },
-        ).all()
+        params = {
+            "vec": "[" + ",".join(f"{value:.8f}" for value in vector) + "]",
+            "user_id": user_id,
+            "exclude": exclude,
+            "limit": max(limit * 4, limit),
+        }
+        if risk_level:
+            params["risk"] = risk_level
+        rows = db.execute(sql, params).all()
         ranked = []
         for row in rows:
             mapping = dict(row._mapping)
