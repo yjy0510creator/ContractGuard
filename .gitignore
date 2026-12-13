@@ -33,3 +33,5 @@ docs/evidence/
 *.tfstate
 *.tfstate.backup
 .terraform/
+tfplan
+*.tfplan

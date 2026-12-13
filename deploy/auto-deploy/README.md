@@ -1,5 +1,8 @@
 # auto-deploy 实操单（单台 ECS）
 
+> 历史方案：ECS 单机 Docker Compose 全栈。  
+> 最终交付已升级为 **ECS + RDS PostgreSQL + DCS Redis**，见 [docs/17-RDS-DCS部署记录.md](../../docs/17-RDS-DCS部署记录.md)。
+
 目标：用 CodeArts 的 `auto-deploy` Skill，把项目部署到一台华为云 ECS。
 用项目根目录的 `docker-compose.yml`，所以 PostgreSQL + Redis 也跑在 ECS 上，**不创建 RDS/DCS**。
 

@@ -74,7 +74,7 @@
 | **合同问答** | 只基于合同原文回答，引用条款编号，不确定时明确说“合同中未约定” |
 | **版本对比** | V1 → V2 自动对比已解决 / 仍存在 / 新引入风险，评分变化一目了然 |
 | **审查留痕** | 审查引擎、模型、耗时、规则命中、报告编号全部可追溯 |
-| **华为云（最小合规）** | CodeArts 必选；RDS / Redis 与云上部署为赛题要求；CCE / OBS / MaaS 可选 |
+| **华为云（实际部署）** | CodeArts Agent + ECS + RDS PostgreSQL(pgvector) + DCS Redis；CCE / OBS / MaaS 可选 |
 
 ### 技术深度
 
@@ -282,7 +282,7 @@ LLM_MODEL=deepseek-v3
 
 ## 华为云部署与 CodeArts
 
-> **当前事实**：已完成 ECS 单机云上部署并录制证据（`cn-north-4`，Docker Compose 内含 PostgreSQL/pgvector + Redis），演示后已销毁，Terraform state 为空；**没有使用 RDS / DCS / CCE / OBS**，材料里不要写成这些服务。
+> **当前事实**：已在 `cn-north-4` 完成 ECS + RDS PostgreSQL(pgvector) + DCS Redis 云上部署，`/api/health` 返回 `postgresql+psycopg` + `redis`，5 份示例合同正常；没有使用 CCE / OBS / MaaS。部署记录见 [docs/17-RDS-DCS部署记录.md](docs/17-RDS-DCS部署记录.md)。
 
 | 文档 / 资产 | 内容 |
 | --- | --- |
@@ -294,7 +294,9 @@ LLM_MODEL=deepseek-v3
 | [codearts/tasks.md](codearts/tasks.md) | 8 个可执行 Agent 任务（体检/评估/安全/部署审查） |
 | [docs/13-CodeArts使用记录.md](docs/13-CodeArts使用记录.md) | 使用记录、截图、录屏脚本、答辩口径 |
 | [deploy/ecs/](deploy/ecs/) | 不用 CCE/OBS 的最小云上部署：ECS + RDS + DCS |
-| [deploy/ecs-all-in-one/](deploy/ecs-all-in-one/) | 只买一台 ECS，Docker Compose 跑全栈（非 RDS/DCS） |
+| [deploy/ecs-all-in-one/](deploy/ecs-all-in-one/) | 只买一台 ECS，Docker Compose 跑全栈（历史方案） |
+| [deploy/cloud-rds-dcs/](deploy/cloud-rds-dcs/) | RDS PostgreSQL + DCS Redis 的 Terraform |
+| [docs/17-RDS-DCS部署记录.md](docs/17-RDS-DCS部署记录.md) | 本次 RDS/DCS 实际部署与验收记录 |
 | [deploy/auto-deploy/](deploy/auto-deploy/) | CodeArts auto-deploy Skill 的 plan / apply / 清理 |
 | [docs/15-云上录屏检查.md](docs/15-云上录屏检查.md) | 云上录屏检查与 90 秒路演脚本 |
 | [docs/16-90秒旁白稿.md](docs/16-90秒旁白稿.md) | 可直接照念的 90 秒 / 30 秒旁白 |
@@ -369,7 +371,7 @@ ContractGuard/
 ├── codearts/                       # Agent 指令 + 3 个 Skills
 ├── deploy/                         # K8s、CodeArts Pipeline
 ├── docs/                           # 产品 / 架构 / 部署 / 演示 / 商业 / 答辩
-├── assets/screenshots/             # 23 张截图（含云上 Demo、CodeArts Agent、双语界面、英文合同、先例库、评估看板）
+├── assets/screenshots/             # 24 张截图（含云上 Demo、RDS/DCS 健康检查、CodeArts Agent、双语界面）
 ├── docker-compose.yml
 └── README.md
 ```

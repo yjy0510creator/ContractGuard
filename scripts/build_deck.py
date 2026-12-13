@@ -557,15 +557,15 @@ page(s, 8)
 # ----------------------------------------------------------------------------
 s = prs.slides.add_slide(BLANK)
 bg(s, INK)
-section(s, "08 / 华为云（本次交付）", dark=True)
-tb(s, 0.7, 1.0, 7.0, 1.1, "本次交付：\nECS 单机云上部署 + CodeArts。", 27, PAPER, SERIF, bold=True, line_spacing=1.25)
-tb(s, 0.7, 2.48, 5.6, 0.8, "赛题要求 CodeArts 必选、用 Skills 开通 RDS/Redis、作品云上部署。\n本次实际：ECS + Docker Compose（PG/pgvector + Redis）+ CodeArts；RDS/DCS 未使用。", 9.4, RGBColor(0xB9, 0xC1, 0xC8), SANS, line_spacing=1.5)
+section(s, "08 / 华为云（实际部署）", dark=True)
+tb(s, 0.7, 1.0, 7.0, 1.1, "本次交付：\nECS + RDS + Redis + CodeArts。", 27, PAPER, SERIF, bold=True, line_spacing=1.25)
+tb(s, 0.7, 2.48, 5.6, 0.8, "赛题要求 CodeArts 必选、用 Skills 开通 RDS/Redis、作品云上部署。\n本次实际：ECS + RDS PostgreSQL(pgvector) + DCS Redis + CodeArts；CCE/OBS 未使用。", 9.2, RGBColor(0xB9, 0xC1, 0xC8), SANS, line_spacing=1.5)
 # layers
 layers = [
     ("接入层", "React SPA · Nginx · ELB Ingress / HTTPS", "ECS/CCE"),
     ("应用层", "FastAPI · 规则引擎 · 审查编排 · 报告", "ECS/CCE"),
     ("智能层", "MaaS · 结构化输出 · 失败回退", "MaaS 可选"),
-    ("数据层", "ECS 容器内 PostgreSQL · Redis", "已部署"),
+    ("数据层", "RDS PostgreSQL · DCS Redis", "已部署"),
 ]
 y = 3.35
 for name, desc, tag in layers:
@@ -577,10 +577,10 @@ for name, desc, tag in layers:
 # right product chips
 products = [
     ("MaaS", "合同语义复核（可选，未真调）"),
-    ("RDS PostgreSQL", "赛题要求；本次未使用"),
-    ("Redis DCS", "赛题要求；本次未使用"),
-    ("OBS", "合同原文件（可选）"),
-    ("ECS + Docker", "本次云上部署（实际使用）"),
+    ("RDS PostgreSQL", "本次使用 · pgvector 0.8.2"),
+    ("DCS Redis", "本次使用 · 1GB 主备"),
+    ("OBS", "合同原文件（可选，未使用）"),
+    ("ECS", "本次部署 · 1.92.157.177"),
     ("CodeArts", "Agent + 28 tests（实际使用）"),
 ]
 x, y = 6.95, 3.2
@@ -594,7 +594,7 @@ for i, (name, desc) in enumerate(products):
     tb(s, bx + 0.15, by + 0.36, 2.45, 0.22, desc, 7, RGBColor(0xA9, 0xB3, 0xBD), SANS)
 # bottom
 rect(s, 0.7, 6.55, 11.95, 0.38, fill=RGBColor(0x16, 0x28, 0x3A), line=None, radius=0.04)
-tb(s, 0.95, 6.64, 11.4, 0.2, "已完成：CodeArts Agent + 28 tests + 华为云 ECS 部署 + 录屏；RDS/DCS 未使用（如实说明，不冒充）", 7.2, RGBColor(0xC8, 0xCE, 0xD4), SANS)
+tb(s, 0.95, 6.64, 11.4, 0.2, "已完成：CodeArts Agent + 28 tests + ECS + RDS PostgreSQL + DCS Redis + 云上录屏；CCE/OBS 未使用", 7.2, RGBColor(0xC8, 0xCE, 0xD4), SANS)
 page(s, 9, dark=True)
 
 # ----------------------------------------------------------------------------

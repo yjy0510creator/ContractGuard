@@ -27,6 +27,7 @@
 | 21-codearts-agent.png | CodeArts Agent 运行测试与构建 |
 | 26-cloud-landing.png | 华为云 ECS 上的 Landing |
 | 27-cloud-dashboard.png | 华为云 ECS 上的工作台 |
+| 28-rds-dcs-health.png | RDS + DCS 云上健康检查 |
 
 生成命令：
 
