@@ -142,6 +142,14 @@ assets/screenshots/29-rds-dcs-evidence.png
 注意：这是 **API 核验页**，不是华为云控制台 UI 截图。  
 控制台截图仍需在 RDS / DCS 实例详情页手动截。
 
+已保存的控制台截图：
+
+```text
+assets/screenshots/rds-dcs/29-rds-console.png
+assets/screenshots/rds-dcs/30-dcs-console.png
+assets/screenshots/rds-dcs/31-ecs-console.png
+```
+
 ## 证据五：Terraform 输出
 
 ```bash
