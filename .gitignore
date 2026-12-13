@@ -28,3 +28,8 @@ Thumbs.db
 secrets/
 .security/
 docs/evidence/
+.auto-deploy/
+.auto-deploy-contractguard/
+*.tfstate
+*.tfstate.backup
+.terraform/
