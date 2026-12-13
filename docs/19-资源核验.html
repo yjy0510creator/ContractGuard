@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #f4f1ea; color: #111315; font-family: "Microsoft YaHei", sans-serif; }
+  main { width: 1400px; margin: 0 auto; padding: 56px 64px 64px; }
+  .kicker { color: #c53b2c; letter-spacing: .18em; font-size: 13px; font-weight: 700; }
+  h1 { font-family: "Songti SC", "SimSun", serif; font-size: 48px; margin: 14px 0 10px; }
+  .sub { color: #6b6458; font-size: 16px; }
+  .badge { display: inline-block; background: #2f5d50; color: #fff; padding: 5px 12px; font-size: 13px; margin-top: 18px; }
+  h2 { font-size: 19px; margin: 36px 0 12px; border-left: 4px solid #c53b2c; padding-left: 10px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 15px; }
+  th { background: #111315; color: #f4f1ea; text-align: left; padding: 12px; font-weight: 600; }
+  td { border-bottom: 1px solid #e3ddd0; padding: 12px; }
+  .ok { color: #2f5d50; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: #fff; border: 1px solid #e3ddd0; padding: 18px 20px; }
+  .card b { display: block; font-size: 13px; color: #8a6a2f; margin-bottom: 8px; }
+  .card span { font-size: 20px; }
+  footer { margin-top: 34px; color: #8a8275; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">HUAWEI CLOUD · RESOURCE VERIFICATION</div>
+  <h1>契约盾 · 云资源核验</h1>
+  <div class="sub">数据来源：华为云 OpenAPI + 应用 /api/health；生成时间 2026-12-13 20:06</div>
+  <div class="badge">RDS / DCS / ECS 已实际开通</div>
+
+  <h2>资源清单</h2>
+  <table><thead><tr><th>资源</th><th>名称</th><th>ID</th><th>状态</th><th>私网地址</th><th>端口</th></tr></thead><tbody><tr><td>RDS PostgreSQL</td><td>contractguard-rds</td><td>cc35b0e5d30c4ac0977fc0c80121d9bain03</td><td>ACTIVE</td><td>10.254.1.2</td><td>5432</td></tr><tr><td>DCS Redis</td><td>contractguard-redis</td><td>3084ee68-0428-4dba-8a51-114aafcd4af5</td><td>RUNNING</td><td>10.254.1.49</td><td>6379</td></tr><tr><td>ECS</td><td>auto-deploy-ecs-contractguard</td><td>37d02096-b33e-45b3-a2bf-a7881206b7a7</td><td>ACTIVE</td><td>10.254.1.67, 1.92.157.177</td></tr></tbody></table>
+
+  <h2>应用侧验收</h2>
+  <div class="grid">
+    <div class="card"><b>DATABASE</b><span>postgresql+psycopg</span></div>
+    <div class="card"><b>CACHE</b><span>redis</span></div>
+    <div class="card"><b>RDS SERVER</b><span>PostgreSQL 16.16</span></div>
+    <div class="card"><b>PGVECTOR</b><span>0.8.2</span></div>
+    <div class="card"><b>REDIS SERVER</b><span>7.2.4</span></div>
+    <div class="card"><b>CONTRACTS IN RDS</b><span>5</span></div>
+  </div>
+
+  <footer>
+    核验命令：docker compose -f deploy/ecs/docker-compose.yml ps；<br>
+    docker compose ... exec -T backend python /tmp/verify_rds_dcs.py<br>
+    本页不包含密码、AK/SK。
+  </footer>
+</main>
+</body>
+</html>

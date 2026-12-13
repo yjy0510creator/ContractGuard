@@ -59,5 +59,6 @@
 26. `26-cloud-landing.png` 华为云 ECS 上的 Landing
 27. `27-cloud-dashboard.png` 华为云 ECS 上的工作台
 28. `28-rds-dcs-health.png` RDS + DCS 云上健康检查
+29. `29-rds-dcs-evidence.png` RDS/DCS/ECS 的 OpenAPI 核验页
 
 `12-mobile-landing.png` 为移动端首页。

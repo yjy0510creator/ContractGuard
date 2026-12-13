@@ -131,6 +131,17 @@ http://1.92.157.177:8080/api/health
 assets/screenshots/28-rds-dcs-health.png
 ```
 
+### API 核验页
+
+用华为云 OpenAPI 拉取 RDS / DCS / ECS 状态后生成的核验页：
+
+```text
+assets/screenshots/29-rds-dcs-evidence.png
+```
+
+注意：这是 **API 核验页**，不是华为云控制台 UI 截图。  
+控制台截图仍需在 RDS / DCS 实例详情页手动截。
+
 ## 证据五：Terraform 输出
 
 ```bash
