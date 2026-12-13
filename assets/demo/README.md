@@ -5,6 +5,10 @@
 | 文件 | 说明 |
 |---|---|
 | `cloud-demo-1080p.mp4` | 云上 ECS 录屏的干净剪辑：1920 宽、2 分 17 秒、约 14.5 MB、无字幕、无音轨 |
+| `contractguard-final-subtitled.mp4` | 最终版：1 分 42 秒、1080p、真人旁白 + 中文字幕、约 13.3 MB |
+| `narration-90s.txt` | 旁白提词文本 |
+| `subtitles.ass` | 字幕时间轴 |
+| `make_subtitles.py` | 根据旁白文本生成 ASS 字幕的脚本 |
 
 源文件：
 

@@ -1,0 +1,39 @@
+﻿[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1010
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Caption,Microsoft YaHei,29,&H00FFFFFF,&H000000FF,&H00111315,&H66000000,-1,0,0,0,100,100,0,0,1,2,1,2,70,70,38,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+
+Dialogue: 0,0:00:00.75,0:00:03.40,Caption,,0,0,0,,{\fad(120,120)}大家好，我们是契约盾。
+Dialogue: 0,0:00:03.40,0:00:08.22,Caption,,0,0,0,,{\fad(120,120)}我们做的是一件事：让中小企业在签字之前，
+Dialogue: 0,0:00:08.22,0:00:10.64,Caption,,0,0,0,,{\fad(120,120)}先看清合同里的风险。
+Dialogue: 0,0:00:10.64,0:00:14.74,Caption,,0,0,0,,{\fad(120,120)}没有专职法务，不代表只能凭感觉签。
+Dialogue: 0,0:00:14.74,0:00:18.35,Caption,,0,0,0,,{\fad(120,120)}上传合同，系统会自动切分条款，
+Dialogue: 0,0:00:18.35,0:00:23.42,Caption,,0,0,0,,{\fad(120,120)}用规则引擎和大模型做双重审查。这是审查台。
+Dialogue: 0,0:00:23.42,0:00:27.27,Caption,,0,0,0,,{\fad(120,120)}五份合同，平均风险分 57.6，
+Dialogue: 0,0:00:27.27,0:00:30.41,Caption,,0,0,0,,{\fad(120,120)}四份高风险，七项极高风险。
+Dialogue: 0,0:00:30.41,0:00:34.99,Caption,,0,0,0,,{\fad(120,120)}打开这份对方版本，综合评分 35 分，
+Dialogue: 0,0:00:34.99,0:00:37.40,Caption,,0,0,0,,{\fad(120,120)}识别 20 项风险。
+Dialogue: 0,0:00:37.40,0:00:41.98,Caption,,0,0,0,,{\fad(120,120)}每一条都给出原文、风险依据、修订建议，
+Dialogue: 0,0:00:41.98,0:00:45.36,Caption,,0,0,0,,{\fad(120,120)}以及可以直接拿去谈判的话术。
+Dialogue: 0,0:00:45.36,0:00:51.63,Caption,,0,0,0,,{\fad(120,120)}比如这条“无限连带责任”，系统建议增加累计赔偿上限，
+Dialogue: 0,0:00:51.63,0:00:53.56,Caption,,0,0,0,,{\fad(120,120)}并排除间接损失。
+Dialogue: 0,0:00:53.56,0:00:58.86,Caption,,0,0,0,,{\fad(120,120)}不是告诉你“有风险”，而是告诉你“怎么改”。
+Dialogue: 0,0:00:58.86,0:01:04.89,Caption,,0,0,0,,{\fad(120,120)}这是版本对比。修订版从 35 分提升到 96 分，
+Dialogue: 0,0:01:04.89,0:01:08.75,Caption,,0,0,0,,{\fad(120,120)}风险项从 20 项降到 1 项。
+Dialogue: 0,0:01:08.75,0:01:13.09,Caption,,0,0,0,,{\fad(120,120)}审查策略把法务经验固化成可复用规则；
+Dialogue: 0,0:01:13.09,0:01:18.88,Caption,,0,0,0,,{\fad(120,120)}先例库可以跨合同检索相似条款，看看别人怎么约定。
+Dialogue: 0,0:01:18.88,0:01:23.46,Caption,,0,0,0,,{\fad(120,120)}评估看板用 22 条合成回归验证规则，
+Dialogue: 0,0:01:23.46,0:01:26.83,Caption,,0,0,0,,{\fad(120,120)}当前 28 个测试全部通过；
+Dialogue: 0,0:01:26.83,0:01:30.45,Caption,,0,0,0,,{\fad(120,120)}英文合同走英文规则和英文报告。
+Dialogue: 0,0:01:30.45,0:01:37.68,Caption,,0,0,0,,{\fad(120,120)}本地可以一键复现，云上已经在华为云 ECS 完成部署并留证。
+Dialogue: 0,0:01:37.68,0:01:41.30,Caption,,0,0,0,,{\fad(120,120)}契约盾，合同风险，先看清再签。
+
