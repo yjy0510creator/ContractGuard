@@ -17,6 +17,7 @@
 | [13-CodeArts使用记录](13-CodeArts使用记录.md) | Agent 任务、截图、录屏脚本、答辩口径 | 参赛队 |
 | [ECS 最小部署](../deploy/ecs/README.md) | RDS + DCS + 一台 ECS，不依赖 CCE/OBS | 参赛队 |
 | [14-自费最小资源采购单](14-自费最小资源采购单.md) | 自己付费时买什么、怎么省、怎么清理 | 参赛队 |
+| [15-云上录屏检查](15-云上录屏检查.md) | 录屏时长、内容覆盖、问题与 90 秒路演脚本 | 参赛队 |
 | [ECS 单机云上部署](../deploy/ecs-all-in-one/README.md) | 只买一台 ECS，Docker Compose 跑全栈（非 RDS/DCS） | 参赛队 |
 | [auto-deploy 实操单](../deploy/auto-deploy/README.md) | CodeArts auto-deploy Skill 的 plan / apply / 清理 | 参赛队 |
 
