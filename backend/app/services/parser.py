@@ -44,10 +44,21 @@ def _decode_txt(content: bytes) -> str:
     return content.decode("utf-8", errors="ignore")
 
 
+def _validate_magic(suffix: str, content: bytes) -> None:
+    """在解析前校验文件魔数，避免仅靠扩展名绕过。"""
+    if suffix == ".pdf" and b"%PDF-" not in content[:1024]:
+        raise ParseError("文件不是有效的 PDF（缺少 PDF 文件头）")
+    if suffix == ".docx" and not content.startswith(b"PK\x03\x04"):
+        raise ParseError("文件不是有效的 DOCX（ZIP 文件头不正确）")
+    if suffix in {".txt", ".md", ".markdown"} and b"\x00" in content[:4096]:
+        raise ParseError("文本文件包含二进制内容，请上传正确的 TXT/Markdown")
+
+
 def parse_document(filename: str, content: bytes) -> ParseResult:
     suffix = Path(filename).suffix.lower()
     if not content:
         raise ParseError("文件内容为空，请重新上传")
+    _validate_magic(suffix, content)
 
     if suffix == ".pdf":
         try:

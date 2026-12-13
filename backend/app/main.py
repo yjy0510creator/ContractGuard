@@ -16,6 +16,7 @@ from .routers import auth, contracts, dashboard, evaluation, playbook, precedent
 from .schemas import HealthOut
 from .seed import seed_database
 from .services.cache import cache
+from .services.security import check_runtime_security, security_headers
 from .services.vector_store import index_contract
 
 logger = logging.getLogger("contractguard")
@@ -26,6 +27,8 @@ FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "di
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    for warning in check_runtime_security():
+        logger.warning("security: %s", warning)
     if engine.dialect.name == "postgresql":
         with engine.begin() as conn:
             conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
@@ -57,6 +60,17 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan,
 )
+
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+    security_headers(response)
+    if settings.app_env.lower() in {"prod", "production"}:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    return response
+
 
 app.add_middleware(
     CORSMiddleware,

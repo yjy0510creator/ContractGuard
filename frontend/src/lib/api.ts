@@ -166,6 +166,16 @@ export const api = {
       `/contracts/${contractId}/similar?clause_id=${clauseId}&limit=${limit}`,
     ),
   evaluation: () => request<EvaluationReport>("/evaluation"),
+  importEvaluation: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<EvaluationReport>("/evaluation/import", {
+      method: "POST",
+      body: form,
+    });
+  },
+  clearEvaluation: () =>
+    request<EvaluationReport>("/evaluation/local", { method: "DELETE" }),
   precedents: (q = "", riskLevel = "", limit = 12) => {
     const params = new URLSearchParams({ limit: String(limit) });
     if (q) params.set("q", q);

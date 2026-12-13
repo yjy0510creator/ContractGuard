@@ -12,15 +12,17 @@ from fastapi import (
     Form,
     HTTPException,
     Query,
+    Request,
     UploadFile,
 )
-from fastapi.responses import PlainTextResponse, StreamingResponse
-from sqlalchemy import or_, select
+from fastapi.responses import PlainTextResponse, Response, StreamingResponse
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from ..auth import get_current_user
+from ..config import settings
 from ..database import SessionLocal, get_db
-from ..models import ChatMessage, Clause, Contract, Finding, Playbook, User
+from ..models import ChatMessage, Clause, ClauseVector, Contract, Finding, Playbook, User
 from ..schemas import (
     ChatMessageOut,
     ChatRequest,
@@ -38,6 +40,7 @@ from ..services.diff import align_clauses
 from ..services.job_store import create_job, get_job, update_job
 from ..services.llm import get_llm
 from ..services.parser import ParseError, parse_document
+from ..services.security import rate_limit
 from ..services.segmenter import guess_contract_type, split_clauses
 from ..services.storage import save_upload
 from ..services.vector_store import search_similar
@@ -162,8 +165,10 @@ async def _prepare_upload(
     status: str = "analyzing",
 ) -> Contract:
     content = await file.read()
-    if len(content) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="文件不能超过 20MB")
+    if len(content) > settings.max_upload_mb * 1024 * 1024:
+        raise HTTPException(
+            status_code=400, detail=f"文件不能超过 {settings.max_upload_mb}MB"
+        )
     try:
         parsed = parse_document(file.filename or "contract.txt", content)
     except ParseError as exc:
@@ -248,6 +253,7 @@ def _run_analysis_job(
 
 @router.post("", response_model=ContractDetail, status_code=201)
 async def create_contract(
+    request: Request,
     file: UploadFile = File(...),
     title: str = Form(default=""),
     counterparty: str = Form(default=""),
@@ -256,6 +262,13 @@ async def create_contract(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ContractDetail:
+    rate_limit(
+        request,
+        "upload",
+        settings.upload_rate_limit,
+        60,
+        identity=str(current_user.id),
+    )
     contract = await _prepare_upload(
         file, title, counterparty, contract_type, current_user, db
     )
@@ -275,6 +288,7 @@ async def create_contract(
 
 @router.post("/async", status_code=202)
 async def create_contract_async(
+    request: Request,
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     title: str = Form(default=""),
@@ -284,6 +298,13 @@ async def create_contract_async(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict:
+    rate_limit(
+        request,
+        "upload",
+        settings.upload_rate_limit,
+        60,
+        identity=str(current_user.id),
+    )
     contract = await _prepare_upload(
         file, title, counterparty, contract_type, current_user, db, status="queued"
     )
@@ -373,6 +394,30 @@ def similar_clauses(
         exclude_contract_id=contract.id,
         limit=limit,
     )
+
+
+@router.delete("/{contract_id}", status_code=204)
+def delete_contract(
+    contract_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    contract = _owned(db, contract_id, current_user)
+    # 解除子版本引用，删除向量与本地原文件，再删除主记录。
+    for child in db.scalars(select(Contract).where(Contract.parent_id == contract.id)).all():
+        child.parent_id = None
+    db.execute(delete(ClauseVector).where(ClauseVector.contract_id == contract.id))
+    file_path = Path(contract.file_path or "")
+    if contract.file_path and not contract.file_path.startswith("obs://"):
+        try:
+            if file_path.is_file():
+                file_path.unlink()
+        except OSError:
+            pass
+    db.delete(contract)
+    db.commit()
+    cache.delete(f"dashboard:{current_user.id}")
+    return Response(status_code=204)
 
 
 @router.get("/{contract_id}", response_model=ContractDetail)

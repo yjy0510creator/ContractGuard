@@ -10,6 +10,7 @@ from .rules import load_rules, scan_rules
 from .segmenter import split_clauses
 
 GOLD_PATH = Path(__file__).resolve().parent.parent.parent / "evaluation" / "gold.json"
+LOCAL_GOLD_PATH = GOLD_PATH.parent / "gold.local.json"
 
 
 def _wilson(success: int, total: int, z: float = 1.96) -> list[float]:
@@ -46,10 +47,68 @@ def _validate_gold(cases: list[dict[str, Any]], rule_ids: set[str]) -> dict[str,
     return {"valid": not errors, "errors": errors, "warnings": warnings}
 
 
-def evaluate_cases() -> dict[str, Any]:
-    """运行合成回归集，返回可直接给 API / 报告使用的指标。"""
-    cases = json.loads(GOLD_PATH.read_text(encoding="utf-8"))
-    rule_titles = {rule.id: rule.title for rule in load_rules()}
+def load_cases() -> tuple[list[dict[str, Any]], str]:
+    path = LOCAL_GOLD_PATH if LOCAL_GOLD_PATH.exists() else GOLD_PATH
+    return json.loads(path.read_text(encoding="utf-8")), path.name
+
+
+def parse_label_payload(content: bytes, filename: str) -> list[dict[str, Any]]:
+    suffix = Path(filename).suffix.lower()
+    if suffix == ".csv":
+        import csv
+        import io
+
+        text = content.decode("utf-8-sig")
+        rows = list(csv.DictReader(io.StringIO(text)))
+        cases = []
+        for row in rows:
+            expected = [
+                item.strip()
+                for item in (row.get("expected") or "").replace(";", "|").split("|")
+                if item.strip()
+            ]
+            cases.append(
+                {
+                    "id": (row.get("id") or "").strip(),
+                    "text": (row.get("text") or "").strip(),
+                    "expected": expected,
+                    "type": (row.get("type") or "其他合同").strip() or "其他合同",
+                    "language": (row.get("language") or "zh").strip() or "zh",
+                }
+            )
+        return cases
+    if suffix not in {".json", ""}:
+        raise ValueError("仅支持 JSON 或 CSV 标注文件")
+    data = json.loads(content.decode("utf-8-sig"))
+    if isinstance(data, dict):
+        data = data.get("cases", [])
+    if not isinstance(data, list):
+        raise ValueError("标注文件必须是数组，或包含 cases 数组的对象")
+    return data
+
+
+def validate_label_cases(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    zh_ids = {rule.id for rule in load_rules("zh")}
+    en_ids = {rule.id for rule in load_rules("en")}
+    return _validate_gold(cases, zh_ids | en_ids)
+
+
+def write_local_labels(cases: list[dict[str, Any]]) -> Path:
+    LOCAL_GOLD_PATH.write_text(
+        json.dumps(cases, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return LOCAL_GOLD_PATH
+
+
+def evaluate_cases(cases: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """运行标注集，返回可直接给 API / 报告使用的指标。"""
+    if cases is None:
+        cases, dataset_name = load_cases()
+    else:
+        dataset_name = "custom-labels"
+    rule_titles = {
+        rule.id: rule.title for rule in load_rules("zh") + load_rules("en")
+    }
     tp: defaultdict[str, int] = defaultdict(int)
     fp: defaultdict[str, int] = defaultdict(int)
     fn: defaultdict[str, int] = defaultdict(int)
@@ -58,11 +117,23 @@ def evaluate_cases() -> dict[str, Any]:
     details: list[dict[str, Any]] = []
     for case in cases:
         text = case["text"]
+        language = case.get("language", "zh")
         # 单条条款缺少完整合同上下文；非缺失型样本附加标准责任上限，避免 R-002 误触发。
         if case["id"] not in {"G-015", "G-016"}:
-            text = f"{text}\n乙方累计赔偿责任不超过合同总额的100%，并排除间接损失。"
+            if language == "en":
+                text = (
+                    f"{text}\nAggregate liability shall not exceed 100% of fees paid "
+                    "and excludes indirect and consequential losses."
+                )
+            else:
+                text = f"{text}\n乙方累计赔偿责任不超过合同总额的100%，并排除间接损失。"
         segment = split_clauses(text)
-        hits = scan_rules(text, segment.clauses, case.get("type", "其他合同"))
+        hits = scan_rules(
+            text,
+            segment.clauses,
+            case.get("type", "其他合同"),
+            language=language,
+        )
         predicted = sorted({hit.rule.id for hit in hits})
         expected = sorted(set(case.get("expected", [])))
         for rule_id in predicted:
@@ -114,7 +185,13 @@ def evaluate_cases() -> dict[str, Any]:
 
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "dataset": "synthetic-regression-v1",
+        "dataset": (
+            "synthetic-regression-v1"
+            if dataset_name == "gold.json"
+            else "local-labels"
+            if dataset_name == "gold.local.json"
+            else dataset_name.replace(".json", "")
+        ),
         "cases": len(cases),
         "positive_cases": sum(1 for case in cases if case.get("expected")),
         "negative_cases": sum(1 for case in cases if not case.get("expected")),

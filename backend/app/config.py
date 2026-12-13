@@ -12,9 +12,13 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "契约盾 ContractGuard"
+    app_env: str = "development"
     api_prefix: str = "/api"
     secret_key: str = "contractguard-dev-secret-change-in-production"
-    access_token_expire_minutes: int = 60 * 24 * 7
+    access_token_expire_minutes: int = 60 * 12
+    max_upload_mb: int = 20
+    login_rate_limit: int = 10
+    upload_rate_limit: int = 30
 
     database_url: str = f"sqlite:///{(BASE_DIR / 'data' / 'contractguard.db').as_posix()}"
     redis_url: str = ""

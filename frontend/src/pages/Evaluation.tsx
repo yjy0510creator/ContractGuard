@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import { Check, Loader2, RefreshCw, X } from "lucide-react";
+import { Check, Loader2, RefreshCw, Upload, X } from "lucide-react";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import type { EvaluationReport } from "../lib/types";
@@ -13,7 +13,30 @@ export function EvaluationPage() {
   const [running, setRunning] = useState(false);
   const [onlyFailed, setOnlyFailed] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [toast, setToast] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const importLabels = async (file: File) => {
+    setImporting(true);
+    setToast("");
+    try {
+      const next = await api.importEvaluation(file);
+      setReport(next);
+      setToast(lang === "en" ? "Labels imported" : "标注集已导入");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Import failed");
+    } finally {
+      setImporting(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const clearLabels = async () => {
+    const next = await api.clearEvaluation();
+    setReport(next);
+    setToast(lang === "en" ? "Back to the built-in regression set" : "已恢复内置回归集");
+  };
 
   const load = (run = false) => {
     if (run) setRunning(true);
@@ -71,10 +94,35 @@ export function EvaluationPage() {
               : "规则回归指标、失败样本与误差边界。不是“模型自评”，是可复现的标注集评估。"}
           </p>
         </div>
-        <button onClick={run} disabled={running} className="btn-ghost">
-          {running ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
-          {lang === "en" ? "Run evaluation" : "运行评估"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,.csv"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void importLabels(file);
+            }}
+          />
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={importing}
+            className="btn-ghost"
+          >
+            {importing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+            {lang === "en" ? "Import labels" : "导入标注"}
+          </button>
+          {report.dataset === "local-labels" && (
+            <button onClick={clearLabels} className="font-mono text-[8px] uppercase tracking-wider text-slate hover:text-seal">
+              {lang === "en" ? "Reset" : "恢复内置"}
+            </button>
+          )}
+          <button onClick={run} disabled={running} className="btn-ghost">
+            {running ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+            {lang === "en" ? "Run evaluation" : "运行评估"}
+          </button>
+        </div>
       </div>
 
       <div className="border-l-2 border-seal bg-seal/[0.035] px-4 py-3">

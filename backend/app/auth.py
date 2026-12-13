@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import os
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -38,8 +39,17 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 def create_access_token(user_id: int) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
-    payload = {"sub": str(user_id), "exp": expire, "iss": "contractguard"}
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(minutes=settings.access_token_expire_minutes)
+    payload = {
+        "sub": str(user_id),
+        "iat": now,
+        "nbf": now,
+        "exp": expire,
+        "iss": "contractguard",
+        "typ": "access",
+        "jti": uuid.uuid4().hex,
+    }
     return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
 
 
@@ -56,8 +66,14 @@ def get_current_user(
         raise unauthorized
     try:
         payload = jwt.decode(
-            credentials.credentials, settings.secret_key, algorithms=[ALGORITHM]
+            credentials.credentials,
+            settings.secret_key,
+            algorithms=[ALGORITHM],
+            issuer="contractguard",
+            options={"require": ["sub", "exp", "iat", "iss"]},
         )
+        if payload.get("typ") != "access":
+            raise jwt.InvalidTokenError("wrong token type")
         user_id = int(payload.get("sub", "0"))
     except (jwt.PyJWTError, ValueError):
         raise unauthorized from None

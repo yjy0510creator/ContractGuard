@@ -13,7 +13,10 @@ stringData:
   # 生产环境请使用华为云 RDS / DCS 的真实连接串，并通过 KMS 或 Secret 管理
   DATABASE_URL: "postgresql+psycopg://contractguard:CHANGE_ME@rds-xxxxx.cn-north-4.myhuaweicloud.com:5432/contractguard"
   REDIS_URL: "redis://:CHANGE_ME@dcs-xxxxx.cn-north-4.myhuaweicloud.com:6379/0"
+  APP_ENV: "production"
   SECRET_KEY: "CHANGE_ME_TO_A_LONG_RANDOM_STRING"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "720"
+  MAX_UPLOAD_MB: "20"
   LLM_API_KEY: "CHANGE_ME_MAAS_API_KEY"
 ---
 apiVersion: v1
